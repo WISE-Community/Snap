@@ -6,7 +6,7 @@
 
     written by Jens Mönig
 
-    Copyright (C) 2020 by Jens Mönig
+    Copyright (C) 2022 by Jens Mönig
 
     This file is part of Snap!.
 
@@ -185,7 +185,7 @@ SnapTranslator.dict.de = {
     'translator_e-mail':
         'jens@moenig.org, jadga.huegle@sap.com', // optional
     'last_changed':
-        '2020-01-28', // this, too, will appear in the Translators tab
+        '2022-03-16', // this, too, will appear in the Translators tab
 
     // GUI
     // control bar:
@@ -469,14 +469,14 @@ SnapTranslator.dict.de = {
         'setze Stiftfarbe auf %clr',
     'set background color to %clr':
         'setze Hintergrundfarbe auf %clr',
-    'change pen %hsva by %n':
-        '\u00e4ndere Stift %hsva um %n',
-    'change background %hsva by %n':
-        '\u00e4ndere Hintergrund %hsva um %n',
-    'set pen %hsva to %n':
-        'setze Stift %hsva auf %n',
-    'set background %hsva to %n':
-        'setze Hintergrund %hsva auf %n',
+    'change pen %clrdim by %n':
+        '\u00e4ndere Stift %clrdim um %n',
+    'change background %clrdim by %n':
+        '\u00e4ndere Hintergrund %clrdim um %n',
+    'set pen %clrdim to %n':
+        'setze Stift %clrdim auf %n',
+    'set background %clrdim to %n':
+        'setze Hintergrund %clrdim auf %n',
     'pen %pen':
         'Stift %pen',
     'change pen size by %n':
@@ -491,14 +491,18 @@ SnapTranslator.dict.de = {
         'schreibe %s Größe %n',
     'paste on %spr':
         'drucke auf %spr',
+    'cut from %spr':
+        'schneide aus %spr',
     'pen vectors':
         'Vektor-Malspuren',
 
     // control:
     'when %greenflag clicked':
         'Wenn %greenflag angeklickt',
-    'when %keyHat key pressed':
-        'Wenn Taste %keyHat gedr\u00fcckt',
+    'when %keyHat key pressed %keyName':
+        'Wenn Taste %keyHat gedr\u00fcckt %keyName',
+    'key':
+        'Taste',
     'when I am %interaction':
         'Wenn ich %interaction werde',
     'clicked':
@@ -519,12 +523,14 @@ SnapTranslator.dict.de = {
         'gestoppt',
     'when %b':
         'Wenn %b',
-    'when I receive %msgHat':
-        'Wenn ich %msgHat empfange',
-    'broadcast %msg':
-        'sende %msg an alle',
-    'broadcast %msg and wait':
-        'sende %msg an alle und warte',
+    'when I receive %msgHat %message':
+        'Wenn ich %msgHat empfange %message',
+    'broadcast %msg %receive':
+        'sende %msg %receive',
+    'broadcast %msg %receive and wait':
+        'sende %msg %receive und warte',
+    'to':
+        'an',
     'Message name':
         'Nachricht',
     'message':
@@ -554,7 +560,9 @@ SnapTranslator.dict.de = {
     'stop %stopChoices':
         'stoppe %stopChoices',
     'all':
-        'alles',
+        'alle',
+    'all scenes':
+        'alle Szenen',
     'this script':
         'dieses Skript',
     'this block':
@@ -589,6 +597,14 @@ SnapTranslator.dict.de = {
         'selbst',
     'delete this clone':
         'entferne diesen Klon',
+    'switch to scene %scn %send':
+        'wechsle zur Szene %scn %send',
+    'and send':
+        'und sende',
+    'next':
+        'nächste',
+    'previous':
+        'vorherige',
     'tell %spr to %cmdRing %inputs':
         'lasse %spr %cmdRing tun %inputs',
     'ask %spr for %repRing %inputs':
@@ -619,6 +635,8 @@ SnapTranslator.dict.de = {
         '%rel zu %dst',
     'distance':
     	'Entfernung',
+    'ray length':
+        'Strahlenlänge',
     '%asp at %loc' :
         '%asp bei %loc',
     'r-g-b-a':
@@ -709,8 +727,26 @@ SnapTranslator.dict.de = {
         'Rahmenz\u00e4hler',
     'log pen vectors':
         'Vektoraufzeichnung',
+    '%block of block %repRing':
+        '%block von Block %repRing',
+    'definition':
+        'Definition',
+    'category':
+        'Kategorie',
+    'custom?':
+        'benutzerdefiniert?',
+    'global?':
+        'global?',
 
     // operators:
+    'sum':
+        'Summe',
+    'product':
+        'Produkt',
+    'minimum':
+        'Minimum',
+    'maximum':
+        'Maximum',
     '%n mod %n':
         '%n modulo %n',
     'round %n':
@@ -740,7 +776,7 @@ SnapTranslator.dict.de = {
     'letter %idx of %s':
         'Zeichen %idx von %s',
     'length of %s':
-        'L\u00e4nge von %s',
+        'L\u00e4nge von Text %s',
     'unicode of %s':
         'Unicode Wert von %s',
     'unicode %n as letter':
@@ -791,14 +827,28 @@ SnapTranslator.dict.de = {
         'Element %idx von %l',
     'all but first of %l':
         'alles au\u00dfer dem ersten von %l',
-    'length of %l':
-        'L\u00e4nge von %l',
+    '%la of %l':
+        '%la von %l',
+    'rank':
+        'Rang',
+    'dimensions':
+        'Dimensionen',
+    'flatten':
+        'Auflistung',
+    'columns':
+        'Spalten',
+    'reverse':
+        'Umkehrung',
+    'lines':
+        'Textzeilen',
     '%l contains %s':
         '%l enth\u00e4lt %s',
     'thing':
         'etwas',
     'is %l empty?':
         'ist %l leer?',
+    'index of %s in %l':
+        'Index von %s in %l',
     'map %repRing over %l':
         'wende %repRing an auf %l',
     'keep items %predRing from %l':
@@ -823,6 +873,12 @@ SnapTranslator.dict.de = {
         'Wert',
     'index':
         'Index',
+    'append %lists':
+        'verbinde %lists',
+    'combinations %lists':
+        'Kombinationen %lists',
+    'reshape %l to %nums':
+        'strukturiere %l in %nums',
     'add %s to %l':
         'f\u00fcge %s zu %l hinzu',
     'delete %ida of %l':
@@ -887,10 +943,10 @@ SnapTranslator.dict.de = {
         'zeigt das Projekt als XML\nin einem neuen Browserfenster an',
     'Export blocks...':
         'Bl\u00f6cke exportieren...',
-    'show global custom block definitions as XML\nin a new browser window':
-        'zeigt globale Benutzerblockdefinitionen\nals XML im Browser an',
+    'save global custom block\ndefinitions as XML':
+        'globale Benutzerblockdefinitionen\nals XML-Datei speichern',
     'Unused blocks...':
-          'nicht verwendete Bl\u00f6cke...',
+          'Nicht verwendete Bl\u00f6cke...',
     'find unused global custom blocks\nand remove their definitions':
         'nicht verwendete Bl\u00f6cke finden\nund entfernen',
     'Remove unused blocks':
@@ -899,11 +955,22 @@ SnapTranslator.dict.de = {
         'momentan keine nicht verwendeten\nBl\u00f6cke in diesem Projekt',
     'unused block(s) removed':
         'nicht verwendete Bl\u00f6cke entfernt',
+    'Hide blocks...':
+        'Blöcke verbergen...',
+    'New category...':
+        'Neue Kategorie...',
+    'Remove a category...':
+        'Kategorie löschen...',
+    'Scenes...':
+        'Szenen...',
+    'New scene':
+        'Neue Szene',
+    'Add scene...':
+        'Szene hinzufügen...',
     'Export summary...':
         'Zusammenfassung exportieren...',
-    'open a new browser browser window\n with a summary of this project':
-        'eine Zusammenfassung dieses Projekts\nin einem neuen Browserfenster'
-            + 'anzeigen',
+    'save a summary\nof this project':
+        'eine Zusammenfassung\ndieses Projekts speichern',
     'Contents':
         'Inhalt',
     'Kind of':
@@ -924,6 +991,12 @@ SnapTranslator.dict.de = {
         'Kostüm aus der Medienbibliothek auswählen',
     'Select a sound from the media library':
         'Klang aus der Medienbibliothek auswählen',
+    'Undelete sprites...':
+        'Objekte wiederherstellen...',
+    'Bring back deleted sprites':
+        'Gelöschte Objekte zurückholen',
+    'trash is empty':
+        'der Mülleimer ist leer',
 
     //Libraries
     'Import library':
@@ -960,7 +1033,7 @@ SnapTranslator.dict.de = {
         'GUI Elemente programmatisch bearbeiten',
     'Allow multi-line text input to a block':
         'Mehrzeiliger Text als Eingabe für Blöcke',
-    'create variables in program':
+    'Create variables in program':
         'Variablen im Skript erstellen',
 
     // cloud menu
@@ -984,6 +1057,8 @@ SnapTranslator.dict.de = {
         'Sprache...',
     'Zoom blocks...':
         'Bl\u00f6cke vergr\u00f6\u00dfern...',
+    'Fade blocks...':
+        'Bl\u00f6cke ausblenden...',
     'Stage size...':
         'B\u00fchnengr\u00f6\u00dfe...',
     'Stage size':
@@ -1036,14 +1111,20 @@ SnapTranslator.dict.de = {
         'einschalten, um immer die Datentypen\nim Input-Dialog zu sehen',
     'uncheck to use the input\ndialog in short form':
         'ausschalten f\u00fcr kurzen\nInput-Dialog',
-    'Virtual keyboard':
-        'Virtuelle Tastatur',
-    'uncheck to disable\nvirtual keyboard support\nfor mobile devices':
-        'ausschalten um die virtuelle\nTastatur auf mobilen Ger\u00e4ten\n'
-            + 'zu sperren',
-    'check to enable\nvirtual keyboard support\nfor mobile devices':
-        'einschalten um die virtuelle\nTastatur auf mobilen Ger\u00e4ten\n'
-            + 'zu erm\u00f6glichen',
+    'JavaScript extensions':
+        'JavaScript Erweiterungen',
+    'check to support\nnative JavaScript functions':
+        'einschalten um JavaScript-Funktionen\ndirekt in Snap! zu ermöglichen',
+    'uncheck to disable support for\nnative JavaScript functions':
+        'ausschalten, um potentiell gefährliche\nJavaScript-Funktionen zu verhindern',
+    'JavaScript extensions for Snap!\nare turned off':
+        'JavaScript Erweiterungen für Snap!\nsind ausgeschaltet',
+    'Extension blocks':
+        'Erweiterungsblöcke',
+    'uncheck to hide extension\nprimitives in the palette':
+        'ausschalten um Blöcke für Erweiterungen\nin der Palette zu verbergen',
+    'check to show extension\nprimitives in the palette':
+        'einschalten um Blöcke für Erweiterungen\nin der Palette anzuzeigen',
     'Input sliders':
         'Eingabeschieber',
     'uncheck to disable\ninput sliders for\nentry fields':
@@ -1098,12 +1179,6 @@ SnapTranslator.dict.de = {
         'verhindert, dass unvollendete\nSkripte erneut gestartet werden',
     'check to disallow\nscript reentrance':
         'verhindert, dass unvollendete\nSkripte erneut gestartet werden',
-    'Prefer smooth animations':
-        'Fixe Framerate',
-    'uncheck for greater speed\nat variable frame rates':
-        'ausschalten, um Animationen \ndynamischer auszuf\u00fchren',
-    'check for smooth, predictable\nanimations across computers':
-        'einschalten, damit Animationen\n\u00fcberall gleich laufen',
     'Flat line ends':
         'Flache Pinselstriche',
     'check for flat ends of lines':
@@ -1114,13 +1189,48 @@ SnapTranslator.dict.de = {
         'Ternäre Bool\'sche Inputs',
     'Inheritance support':
         'Prototypische Vererbung',
+    'Hyper blocks support':
+        'Hyper-Blöcke',
+    'uncheck to disable\nusing operators on lists and tables':
+         'erweiterte Anwendung von Operatoren\nauf Listen und Tabellen',
+    'check to enable\nusing operators on lists and tables':
+         'erweiterte Anwendung von Operatoren\nauf Listen und Tabellen',
     'Log pen vectors':
         'Malstiftvektoren aufzeichnen',
     'uncheck to turn off\nlogging pen vectors':
         'ausschalten, um Malstiftbewegungen\nnicht mehr aufzuzeichnen',
     'check to turn on\nlogging pen vectors':
         'einschalten, um Malstiftbewegungen\nals Vektor aufzuzeichnen',
-
+    'Single palette':
+        'Einheitliche Palette',
+    'check to show all blocks in a single palette':
+        'einschalten, um alle Blöcke in\neiner einzigen Palette zu sehen',
+    'uncheck to show only the selected category\'s blocks':
+        'ausschalten, um nur die Blöcke der ausgewählten Kategorie zu sehen',
+    'Show categories':
+        'Kategorien anzeigen',
+    'uncheck to hide\ncategory names\nin the palette':
+        'ausschalten, um die\nNamen der Kategorien\nin der Palette zu verbergen',
+    'check to show\ncategory names\nin the palette':
+        'einschalten, umd die\nNamen der Kategorien\nin der Palette anzuzeigen',
+    'Show buttons':
+        'Knöpfe anzeigen',
+    'uncheck to hide buttons\nin the palette':
+        'ausschalten, um Knöpfe in\nder Palette zu verbergen',
+    'check to show buttons\nin the palette':
+        'einschalten, um Knöpfe in\nder Palette anzuzeigen',
+    'HSL pen color model':
+        'HSL Farbmodell',
+     'uncheck to switch pen colors\nand graphic effects to HSV':
+        'ausschalten, um das Farbmodell\nfür den Malstift und die Grafikeffekte\nauf HSV zurückzusetzen',
+    'check to switch pen colors\nand graphic effects to HSL':
+        'einschalten, um das Farbmodell\nfür den Malstift und die Grafikeffekte\nauf HSL zu setzen',
+    'Disable click-to-run':
+        'Block-Klicks deaktivieren',
+    'uncheck to enable\ndirectly running blocks\nby clicking on them':
+        'ausschhalten, um direktes Ausführen\nvon Blöcken durch Anklicken\nzu ermöglichen',
+    'check to disable\ndirectly running blocks\nby clicking on them':
+        'einschhalten, um direktes Ausführen\nvon Blöcken durch Anklicken\nzu verhindern',
 
     // inputs
     'with inputs':
@@ -1139,10 +1249,28 @@ SnapTranslator.dict.de = {
     // palette:
     'find blocks':
         'Blöcke finden',
-    'hide primitives':
-        'Basisbl\u00f6cke ausblenden',
-    'show primitives':
-        'Basisbl\u00f6cke anzeigen',
+    'hide blocks...':
+        'Blöcke verbergen...',
+    'Hide blocks in palette':
+        'Blöcke verbergen',
+    'unused':
+        'nicht verwendete',
+    'make a category...':
+        'Neue Kategorie...',
+    'New Category':
+        'Neue Kategorie',
+    'Blocks category name:':
+        'Name der neuen Block-Gruppe:',
+    'Category color':
+        'Kategoriefarbe',
+    'red':
+        'rot',
+    'green':
+        'grün',
+    'blue':
+        'blau',
+    'delete a category...':
+        'Kategorie löschen...',
 
     // blocks:
     'help...':
@@ -1159,12 +1287,28 @@ SnapTranslator.dict.de = {
         'eine Kopie aufnehmen',
     'only duplicate this block':
         'nur diesen Block duplizieren',
+    'extract':
+        'herausziehen',
+    'only grab this block':
+        'nur diesen Block bewegen',
     'delete':
         'L\u00f6schen',
+    'senders...':
+        'Sender...',
+    'receivers...':
+        'Empfänger...',
     'script pic...':
         'Skriptbild...',
-    'open a new window\nwith a picture of this script':
-        'ein neues Browserfenster mit einem\nBild dieses Skripts \u00f6ffnen',
+    'save a picture\nof this script':
+        'ein Bild dieses\nSkripts speichern',
+    'result pic...':
+        'Ergebnisbild...',
+    'save a picture of both\nthis script and its result':
+        'ein Bild dieses Skripts mit\nseinem Ergebnis speichern',
+    'export script':
+        'Skript exportieren',
+    'download this script\nas an XML file':
+        'dieses Skript als XML\nDatei herunterladen',
     'ringify':
         'Umringen',
     'unringify':
@@ -1183,8 +1327,18 @@ SnapTranslator.dict.de = {
         'Blockdefinition l\u00f6schen...',
     'duplicate block definition...':
         'Blockdefinition duplizieren...',
+    'export block definition...':
+        'Blockdefinition exportieren...',
+    'including dependencies':
+        'mit allen verwendeten Blöcken',
     'edit...':
         'Bearbeiten...',
+    'translations...':
+        'Übersetzungen...',
+    'block variables...':
+        'Blockvariablen...',
+    'in palette':
+        'In der Palette',
 
     // sprites:
     'edit':
@@ -1221,8 +1375,8 @@ SnapTranslator.dict.de = {
         'Alles zeigen',
     'pic...':
         'Bild exportieren...',
-    'open a new window\nwith a picture of the stage':
-        'ein neues Browserfenster mit einem\nBild der B\u00fchne \u00f6ffnen',
+    'save a picture\nof the stage':
+        'ein Bild der\nBühne speichern',
     'svg...':
         'SVG exportieren...',
     'export pen trails\nline segments as SVG':
@@ -1251,8 +1405,8 @@ SnapTranslator.dict.de = {
     	'Blöcke per Tastatur\neingeben',
     'scripts pic...':
         'Bild aller Skripte...',
-    'open a new window\nwith a picture of all scripts':
-        'ein neues Browserfenster mit einem\nBild aller Skripte \u00f6ffnen',
+    'save a picture\nof all scripts':
+        'ein Bild aller\nSkripte speichern',
     'make a block...':
         'Neuen Block bauen...',
 
@@ -1263,6 +1417,8 @@ SnapTranslator.dict.de = {
         'Exportieren',
     'rename costume':
         'Kost\u00fcm umbenennen',
+    'rename background':
+        'Hintergrund umbenennen',
 
     // sounds
     'Play sound':
@@ -1285,6 +1441,8 @@ SnapTranslator.dict.de = {
         'Tabelle',
     'open in dialog...':
         'in neuem Fenster \u00f6ffnen',
+    'blockify':
+        'als Block',
     'reset columns':
         'Spaltenbreiten zur\u00fccksetzen',
     'items':
@@ -1330,6 +1488,24 @@ SnapTranslator.dict.de = {
         'gigantisch (8x)',
     'monstrous (10x)':
         'ungeheuerlich (10x)',
+
+    // fade blocks
+    'Fade blocks':
+        'Bl\u00f6cke ausblenden',
+    'block-solid (0)':
+        'normal (0)',
+    'medium (50)':
+        'mittel (50)',
+    'light (70)':
+        'leicht (70)',
+    'shimmering (80)':
+        'schimmernd (80)',
+    'elegant (90)':
+        'elegant (90)',
+    'subtle (95)':
+        'angedeutet (95)',
+    'text-only (100)':
+        'nur Text (100)',
 
     // Project Manager
     'Untitled':
@@ -1448,8 +1624,12 @@ SnapTranslator.dict.de = {
     // new project
     'New Project':
         'Neues Projekt',
+    'Unsaved Changes!':
+        'Ungespeicherte Änderungen!',
     'Replace the current project with a new one?':
         'Das aktuelle Projekt durch ein neues ersetzen?',
+    'Backup failed.\nThis cannot be undone, proceed anyway?':
+        'Backup nicht möglich.\nTrotzdem fortfahren?',
 
     // save project
     'Save Project As...':
@@ -1604,8 +1784,8 @@ SnapTranslator.dict.de = {
         'Anmerkung hier hinzuf\u00fcgen',
     'comment pic...':
         'Kommentarbild',
-    'open a new window\nwith a picture of this comment':
-        'neues Fenster mit dem Bild\ndieses Kommentars öffnen',
+    'save a picture\nof this comment':
+        'ein Bild dieser\nAnmerkung speichern',
 
     // drow downs
     // directions
@@ -1667,7 +1847,9 @@ SnapTranslator.dict.de = {
     'saturation':
         'Sättigung',
     'brightness':
-        'Helligeit',
+        'Helligkeit',
+    'lightness':
+        'Helligkeit',
     'transparency':
         'Transparenz',
     'ghost':
@@ -1682,6 +1864,8 @@ SnapTranslator.dict.de = {
     // keys
     'space':
         'Leertaste',
+    'enter':
+        'Eingabetaste',
     'up arrow':
         'Pfeil nach oben',
     'down arrow':
@@ -1832,6 +2016,10 @@ SnapTranslator.dict.de = {
         'Pr\u00e4dikat',
     'sprite':
         'Objekt',
+    'ring':
+        'Ring',
+    'nothing':
+        'nichts',
 
     // list indices
     'last':
@@ -1863,7 +2051,7 @@ SnapTranslator.dict.de = {
     'other clones':
         'andere Klone',
     'dangling?':
-        'Baumeln?',
+        'baumelnd?',
     'draggable?':
         'greifbar?',
     'rotation style':
@@ -1901,11 +2089,107 @@ SnapTranslator.dict.de = {
     'bottom':
         'Rand unten',
 
+    // attributes in the SET block's dropdown
+    'my anchor':
+        'Attribut Verankerung',
+    'my parent':
+        'Attribut Vorfahr',
+    'my name':
+        'Attribut Name',
+    'my temporary?':
+        'Attribut temporär?',
+    'my dangling?':
+        'Attribut baumelnd?',
+    'my draggable?':
+        'Attribut greifbar?',
+    'my rotation style':
+        'Attribut Drehtyp',
+    'my rotation x':
+        'Attribut Drehpunkt x',
+    'my rotation y':
+        'Attribut Drehpunkt y',
+
     // inheritance
     'inherited':
         'geerbt',
     'check to inherit\nfrom':
         'einschalten, um zu erben\nvon',
     'uncheck to\ndisinherit':
-        'ausschalten, um \nnicht mehr zu erben'
+        'ausschalten, um \nnicht mehr zu erben',
+
+    // editing slots inside variadic inputs
+    'insert a slot':
+        'Ein Feld einfügen',
+    'delete slot':
+        'Feld löschen',
+    'insert a variable':
+        'Eine Variable einfügen',
+    'delete variable':
+        'Variable löschen',
+    'variable':
+        'Variable',
+
+    // error messages
+    'Error':
+        'Fehler',
+    'a variable of name \'':
+        'Eine Variable mit dem Namen \'',
+    '\'\ndoes not exist in this context':
+        '\'\ngibt es an dieser Stelle nicht',
+    'expecting a':
+        'Erwarte',
+    'but getting a':
+        'bekomme aber',
+    'expecting':
+        'Erwarte',
+    'input(s), but getting':
+        'Input(s), bekomme aber',
+    'Inside a custom block':
+        'In einem benutzerdefinierten Block',
+    'The question came up at':
+        'Die Frage stellte sich bei',
+    'continuations cannot be forked':
+        'Continuations können nicht separat gestartet werden',
+    'unable to convert to':
+        'Kann die Liste nicht umwandeln in',
+    'Request blocked':
+        'Die Anfrage wurde blockiert',
+    'cannot operate on a deleted sprite':
+        'kann nicht mit einem gelöschten Objekt arbeiten',
+    'cannot send media,\nsprites or procedures\nto another scene':
+        'Kann keine Medien, Objekte oder Programme\nan eine andere Szene senden',
+    'unsupported attribute':
+        'Attribut wird nicht unterstützt',
+    'unable to nest\n(disabled or circular?)':
+        'Kann nicht verschachteln\n(ausgeschaltet oder zirkulär?)',
+    'unable to inherit\n(disabled or circular?)':
+        'Kann nicht erben\n(ausgeschaltet oder zirkulär?)',
+    'is read-only':
+        'kann nur gelesen werden',
+    'is not a valid option':
+        'ist keine erlaubte Auswahl',
+    'unsupported data type':
+        'Nicht unterstützter Datentyp',
+    'cannot handle zero width or height':
+        'Breite oder Höhe dürfen nicht Null sein',
+    'expecting a finite number\nbut getting Infinity or NaN':
+        'Erwarte eine endliche Zahl\nbekomme aber Unendlich oder eine Nicht-Zahl',
+    'the predicate takes\ntoo long for a\ncustom hat block':
+        'Das Prädikat dauert zu lang für einen\nbenutzerdefinierten Ereignisblock',
+    'missing / unspecified extension':
+        'Fehlende / undefinierte Erweiterung',
+    'reporter didn\'t report':
+        'Der Rückgabewert fehlt bei einer Funktion',
+    'a custom block definition is missing':
+        'Ein Block ist undefiniert',
+    'exceeding maximum number of clones':
+        'Die maximale Anzahl von Klonen wird überschritten',
+    'can only write text or numbers, not a':
+        'Kann nur Text oder Zahlen schreiben, kein',
+    'unsupported graphic effect':
+        'Nicht unterstützter Grafikeffekt',
+    'setting the rotation center requires a costume':
+        'Der Drehpunkt kann nur zusammen\nmit einem Kostüm gesetzt werden',
+    'Web Audio API is not supported\nin this browser':
+        'Das Web Audio API wird von\ndiesem Browser nicht unterstützt'
 };

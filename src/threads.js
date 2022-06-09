@@ -9,7 +9,7 @@
     written by Jens Mönig
     jens@moenig.org
 
-    Copyright (C) 2019 by Jens Mönig
+    Copyright (C) 2022 by Jens Mönig
 
     This file is part of Snap!.
 
@@ -53,15 +53,18 @@
 
 // Global stuff ////////////////////////////////////////////////////////
 
-/*global ArgMorph, BlockMorph, CommandBlockMorph, CommandSlotMorph, Morph, Map,
+/*global ArgMorph, BlockMorph, CommandBlockMorph, CommandSlotMorph, Morph, ZERO,
 MultiArgMorph, Point, ReporterBlockMorph, SyntaxElementMorph, contains, Costume,
 degrees, detect, nop, radians, ReporterSlotMorph, CSlotMorph, RingMorph, Sound,
 IDE_Morph, ArgLabelMorph, localize, XML_Element, hex_sha512, TableDialogMorph,
-StageMorph, SpriteMorph, StagePrompterMorph, Note, modules, isString, copy,
-isNil, WatcherMorph, List, ListWatcherMorph, alert, console, TableMorph, Color,
-TableFrameMorph, ColorSlotMorph, isSnapObject, newCanvas, Symbol, SVG_Costume*/
+StageMorph, SpriteMorph, StagePrompterMorph, Note, modules, isString, copy, Map,
+isNil, WatcherMorph, List, ListWatcherMorph, alert, console, TableMorph, BLACK,
+TableFrameMorph, ColorSlotMorph, isSnapObject, newCanvas, Symbol, SVG_Costume,
+SnapExtensions, AlignmentMorph, TextMorph, Cloud, HatBlockMorph*/
 
-modules.threads = '2019-December-19';
+/*jshint esversion: 6, bitwise: false*/
+
+modules.threads = '2022-March-16';
 
 var ThreadManager;
 var Process;
@@ -70,32 +73,41 @@ var Variable;
 var VariableFrame;
 var JSCompiler;
 
+const NONNUMBERS = [true, false, ''];
+
+(function () {
+    // "zum Schneckengang verdorben, was Adlerflug geworden wäre"
+    // collecting edge-cases that somebody complained about
+    // on Github. Folks, take it easy and keep it fun, okay?
+    // Shit like this is patently ugly and slows Snap down. Tnx!
+    for (var i = 9; i <= 13; i += 1) {
+        NONNUMBERS.push(String.fromCharCode(i));
+    }
+    NONNUMBERS.push(String.fromCharCode(160));
+})();
+
 function snapEquals(a, b) {
-    if (a instanceof List || (b instanceof List)) {
-        if (a instanceof List && (b instanceof List)) {
+    // nil
+    if (isNil(a) || isNil(b)) {
+        return a === b;
+    }
+
+    // lists, functions and blocks
+    if (a.equalTo || b.equalTo) {
+        if (a.constructor.name === b.constructor.name) {
             return a.equalTo(b);
         }
         return false;
     }
 
     var x = +a,
-        y = +b,
-        i,
-        specials = [true, false, ''];
-
-    // "zum Schneckengang verdorben, was Adlerflug geworden wäre"
-    // collecting edge-cases that somebody complained about
-    // on Github. Folks, take it easy and keep it fun, okay?
-    // Shit like this is patently ugly and slows Snap down. Tnx!
-    for (i = 9; i <= 13; i += 1) {
-        specials.push(String.fromCharCode(i));
-    }
-    specials.push(String.fromCharCode(160));
+        y = +b;
 
     // check for special values before coercing to numbers
     if (isNaN(x) || isNaN(y) ||
-            [a, b].some(function (any) {return contains(specials, any) ||
-                  (isString(any) && (any.indexOf(' ') > -1)); })) {
+            [a, b].some(any => contains(NONNUMBERS, any) ||
+                  (isString(any) && (any.indexOf(' ') > -1)))
+    ) {
         x = a;
         y = b;
     }
@@ -158,7 +170,7 @@ function invoke(
     } else if (action instanceof Function) {
         return action.apply(
             receiver,
-            contextArgs.asArray().concat(callerProcess)
+            contextArgs.itemsArray().concat(callerProcess)
         );
     } else {
         throw new Error('expecting a block or ring but getting ' + action);
@@ -188,13 +200,27 @@ function ThreadManager() {
 }
 
 ThreadManager.prototype.pauseCustomHatBlocks = false;
+ThreadManager.prototype.disableClickToRun = false;
 
 ThreadManager.prototype.toggleProcess = function (block, receiver) {
+    if (this.disableClickToRun) {
+        return;
+    }
     var active = this.findProcess(block, receiver);
     if (active) {
         active.stop();
     } else {
-        return this.startProcess(block, receiver, null, null, null, true);
+        return this.startProcess(
+            block,
+            receiver,
+            null,
+            null,
+            null,
+            true, // isClicked
+            null,
+            null,
+            this.clickFrameFor(block) // for upvars declared inside hat blocks
+        );
     }
 };
 
@@ -232,10 +258,10 @@ ThreadManager.prototype.startProcess = function (
     // publishes an upvar, this code makes the upvar accessible
     // to the script attached to the WHEN hat
     if (variables instanceof VariableFrame) {
-        Object.keys(variables.vars).forEach(function (vName) {
+        Object.keys(variables.vars).forEach(vName =>
             newProc.context.outerContext.variables.vars[vName] =
-                variables.vars[vName];
-        });
+                variables.vars[vName]
+        );
     }
 
     // show a highlight around the running stack
@@ -259,7 +285,7 @@ ThreadManager.prototype.startProcess = function (
 
 ThreadManager.prototype.stopAll = function (excpt) {
     // excpt is optional
-    this.processes.forEach(function (proc) {
+    this.processes.forEach(proc => {
         if (proc !== excpt) {
             proc.stop();
         }
@@ -268,7 +294,7 @@ ThreadManager.prototype.stopAll = function (excpt) {
 
 ThreadManager.prototype.stopAllForReceiver = function (rcvr, excpt) {
     // excpt is optional
-    this.processes.forEach(function (proc) {
+    this.processes.forEach(proc => {
         if (proc.homeContext.receiver === rcvr && proc !== excpt) {
             proc.stop();
             if (rcvr.isTemporary) {
@@ -279,9 +305,9 @@ ThreadManager.prototype.stopAllForReceiver = function (rcvr, excpt) {
 };
 
 ThreadManager.prototype.stopAllForBlock = function (aTopBlock) {
-    this.processesForBlock(aTopBlock, true).forEach(function (proc) {
-        proc.stop();
-    });
+    this.processesForBlock(aTopBlock, true).forEach(proc =>
+        proc.stop()
+    );
 };
 
 ThreadManager.prototype.stopProcess = function (block, receiver) {
@@ -292,23 +318,21 @@ ThreadManager.prototype.stopProcess = function (block, receiver) {
 };
 
 ThreadManager.prototype.pauseAll = function (stage) {
-    this.processes.forEach(function (proc) {
-        proc.pause();
-    });
+    this.processes.forEach(proc => proc.pause());
     if (stage) {
         stage.pauseAllActiveSounds();
     }
 };
 
 ThreadManager.prototype.isPaused = function () {
-    return detect(this.processes, function (proc) {return proc.isPaused; })
-        !== null;
+    return detect(
+        this.processes,
+        proc => proc.isPaused
+    ) !== null;
 };
 
 ThreadManager.prototype.resumeAll = function (stage) {
-    this.processes.forEach(function (proc) {
-        proc.resume();
-    });
+    this.processes.forEach(proc => proc.resume());
     if (stage) {
         stage.resumeAllActiveSounds();
     }
@@ -321,7 +345,7 @@ ThreadManager.prototype.step = function () {
 
     var isInterrupted;
     if (Process.prototype.enableSingleStepping) {
-        this.processes.forEach(function (proc) {
+        this.processes.forEach(proc => {
             if (proc.isInterrupted) {
                 proc.runStep();
                 isInterrupted = true;
@@ -338,7 +362,7 @@ ThreadManager.prototype.step = function () {
         }
     }
 
-    this.processes.forEach(function (proc) {
+    this.processes.forEach(proc => {
         if (!proc.homeContext.receiver.isPickedUp() && !proc.isDead) {
             proc.runStep();
         }
@@ -349,16 +373,15 @@ ThreadManager.prototype.step = function () {
 ThreadManager.prototype.removeTerminatedProcesses = function () {
     // and un-highlight their scripts
     var remaining = [],
-        count,
-        myself = this;
-    this.processes.forEach(function (proc) {
+        count;
+    this.processes.forEach(proc => {
         var result,
             glow;
         if ((!proc.isRunning() && !proc.errorFlag) || proc.isDead) {
             if (proc.topBlock instanceof BlockMorph) {
                 proc.unflash();
                 // adjust the thread count indicator, if any
-                count = myself.processesForBlock(proc.topBlock).length;
+                count = this.processesForBlock(proc.topBlock).length;
                 if (count) {
                     glow = proc.topBlock.getHighlight() ||
                         proc.topBlock.addHighlight();
@@ -375,7 +398,7 @@ ThreadManager.prototype.removeTerminatedProcesses = function () {
                 }
             }
             if (proc.topBlock instanceof ReporterBlockMorph ||
-                    proc.isShowingResult) {
+                    proc.isShowingResult || proc.exportResult) {
                 result = proc.homeContext.inputs[0];
                 if (proc.onComplete instanceof Function) {
                     proc.onComplete(result);
@@ -420,19 +443,17 @@ ThreadManager.prototype.findProcess = function (block, receiver) {
     var top = block.topBlock();
     return detect(
         this.processes,
-        function (each) {
-            return each.topBlock === top && (each.receiver === receiver);
-        }
+        each => each.topBlock === top && (each.receiver === receiver)
     );
 };
 
 ThreadManager.prototype.processesForBlock = function (block, only) {
     var top = only ? block : block.topBlock();
-    return this.processes.filter(function (each) {
-            return each.topBlock === top &&
-                each.isRunning() &&
-                !each.isDead;
-    });
+    return this.processes.filter(each =>
+        each.topBlock === top &&
+            each.isRunning() &&
+                !each.isDead
+    );
 };
 
 ThreadManager.prototype.doWhen = function (block, receiver, stopIt) {
@@ -489,12 +510,30 @@ ThreadManager.prototype.toggleSingleStepping = function () {
     Process.prototype.enableSingleStepping =
         !Process.prototype.enableSingleStepping;
     if (!Process.prototype.enableSingleStepping) {
-        this.processes.forEach(function (proc) {
+        this.processes.forEach(proc => {
             if (!proc.isPaused) {
                 proc.unflash();
             }
         });
     }
+};
+
+ThreadManager.prototype.clickFrameFor = function (block) {
+    // private - answer a variable frame or null containing upvar declarations
+    // in certain hat blocks if the user manually clicks on them
+    var name, frame;
+    if (block instanceof HatBlockMorph) {
+        if (block.selector === 'receiveKey' ||
+                block.selector === 'receiveMessage') {
+            name = block.inputs()[1].evaluate()[0];
+            if (name) {
+                frame = new VariableFrame();
+                frame.addVar(name, '');
+                return frame;
+            }
+        }
+    }
+    return null;
 };
 
 // Process /////////////////////////////////////////////////////////////
@@ -567,11 +606,12 @@ Process.prototype = {};
 Process.prototype.constructor = Process;
 Process.prototype.timeout = 500; // msecs after which to force yield
 Process.prototype.isCatchingErrors = true;
+Process.prototype.enableHyperOps = true;
 Process.prototype.enableLiveCoding = false; // experimental
-Process.prototype.enableSingleStepping = false; // experimental
+Process.prototype.enableSingleStepping = false;
 Process.prototype.enableCompiling = false; // experimental
-Process.prototype.flashTime = 0; // experimental
-// Process.prototype.enableJS = false;
+Process.prototype.flashTime = 0;
+Process.prototype.enableJS = false;
 
 function Process(topBlock, receiver, onComplete, yieldFirst) {
     this.topBlock = topBlock || null;
@@ -592,12 +632,15 @@ function Process(topBlock, receiver, onComplete, yieldFirst) {
     this.httpRequest = null;
     this.isPaused = false;
     this.pauseOffset = null;
-    this.frameCount = 0;
+    this.currentTime = Date.now(); // keeping track of time between yields
+    this.frameCount = 0; // only used for profiling and debugging
+    this.stepFrameCount = 0; // keeping track of when to keep time
+    this.yieldCount = 0; // only used for profiling and debugging
     this.exportResult = false;
     this.onComplete = onComplete || null;
     this.procedureCount = 0;
-    this.flashingContext = null; // experimental, for single-stepping
-    this.isInterrupted = false; // experimental, for single-stepping
+    this.flashingContext = null; // for single-stepping
+    this.isInterrupted = false; // for single-stepping
     this.canBroadcast = true; // used to control "when I am stopped"
 
     if (topBlock) {
@@ -617,7 +660,7 @@ function Process(topBlock, receiver, onComplete, yieldFirst) {
 // Process accessing
 
 Process.prototype.isRunning = function () {
-    return (this.context !== null) && (!this.readyToTerminate);
+    return !this.readyToTerminate && (this.context || this.isPaused);
 };
 
 // Process entry points
@@ -632,15 +675,22 @@ Process.prototype.runStep = function (deadline) {
     this.readyToYield = false;
     this.isInterrupted = false;
 
+    // repeatedly evaluate the next context (stack frame) until
+    // it's time to yield. In case of WARP or infinite recursive
+    // reporters (or long HOFs) emergency-yield every 500 ms.
+    // Since looking up the current time at every stack frame puts
+    // an amazing strain on performance, only check the system time
+    // every n (=100) contexts.
+    // This is happens over at evaluateContext().
     while (!this.readyToYield && !this.isInterrupted
             && this.context
-            && (Date.now() - this.lastYield < this.timeout)
+            && (this.currentTime - this.lastYield < this.timeout)
     ) {
         // also allow pausing inside atomic steps - for PAUSE block primitive:
         if (this.isPaused) {
             return this.pauseStep();
         }
-        if (deadline && (Date.now() > deadline)) {
+        if (deadline && (this.currentTime > deadline)) {
             if (this.isAtomic &&
                     this.homeContext.receiver &&
                     this.homeContext.receiver.endWarp) {
@@ -651,6 +701,8 @@ Process.prototype.runStep = function (deadline) {
         this.evaluateContext();
     }
 
+    this.stepFrameCount = 0;
+    this.yieldCount += 1;
     this.lastYield = Date.now();
     this.isFirstStep = false;
 
@@ -715,7 +767,22 @@ Process.prototype.pauseStep = function () {
 
 Process.prototype.evaluateContext = function () {
     var exp = this.context.expression;
+
+    // keep track of overall frames for profiling purposes.
+    // also keep track of frames inside the current atomic step.
+    // In order to let Snap! behave similarly on a wide range of
+    // differently performant hardware decide when to yield inside
+    // a WARPed script or an infinitely recursive reporter
+    // by how much time has elapsed since the last yield, but since
+    // looking up the system time is surprisingly costly only look it
+    // up every 100 frames.
     this.frameCount += 1;
+    this.stepFrameCount += 1;
+    if (this.stepFrameCount > 100) {
+        this.currentTime = Date.now();
+        this.stepFrameCount = 0;
+    }
+
     if (this.context.tag === 'exit') {
         this.expectReport();
     }
@@ -752,7 +819,15 @@ Process.prototype.evaluateBlock = function (block, argCount) {
             selector ===  'reportAnd' ||
             selector === 'reportIfElse' ||
             selector === 'doReport') {
-        return this[selector](block);
+        if (this.isCatchingErrors) {
+            try {
+                return this[selector](block);
+            } catch (error) {
+                this.handleError(error, block);
+            }
+        } else {
+            return this[selector](block);
+        }
     }
 
     // first evaluate all inputs, then apply the primitive
@@ -760,7 +835,8 @@ Process.prototype.evaluateBlock = function (block, argCount) {
     inputs = this.context.inputs;
 
     if (argCount > inputs.length) {
-        this.evaluateNextInput(block);
+        // this.evaluateNextInput(block);
+        this.evaluateNextInputSet(block); // frame-optimized version
     } else {
         if (this.flashContext()) {return; } // yield to flash the block
         if (this[selector]) {
@@ -784,6 +860,23 @@ Process.prototype.evaluateBlock = function (block, argCount) {
     }
 };
 
+// Process: Primitive Extensions (for libraries etc.)
+
+Process.prototype.doApplyExtension = function (prim, args) {
+    this.reportApplyExtension(prim, args);
+};
+
+Process.prototype.reportApplyExtension = function (prim, args) {
+    var ext = SnapExtensions.primitives.get(prim);
+    if (isNil(ext)) {
+        throw new Error(localize('missing / unspecified extension') + ': ' + prim);
+    }
+    return ext.apply(
+        this.blockReceiver(),
+        args.itemsArray().concat([this])
+    );
+};
+
 // Process: Special Forms Blocks Primitives
 
 Process.prototype.reportOr = function (block) {
@@ -791,17 +884,28 @@ Process.prototype.reportOr = function (block) {
 
     if (inputs.length < 1) {
         this.evaluateNextInput(block);
-    } else if (inputs[0]) {
-        if (this.flashContext()) {return; }
-        this.returnValueToParentContext(true);
-        this.popContext();
-    } else if (inputs.length < 2) {
-        this.evaluateNextInput(block);
+    } else if (inputs.length === 1) {
+        // this.assertType(inputs[0], 'Boolean');
+        if (inputs[0] === true) {
+            if (this.flashContext()) {return; }
+            this.returnValueToParentContext(true);
+            this.popContext();
+        } else {
+            this.evaluateNextInput(block);
+        }
     } else {
+        // this.assertType(inputs[1], 'Boolean');
         if (this.flashContext()) {return; }
-        this.returnValueToParentContext(inputs[1] === true);
+        // this.returnValueToParentContext(inputs[1] === true);
+        this.returnValueToParentContext(
+            this.hyperDyadic(this.reportBasicOr, inputs[0], inputs[1])
+        );
         this.popContext();
     }
+};
+
+Process.prototype.reportBasicOr = function (a, b) {
+    return a || b;
 };
 
 Process.prototype.reportAnd = function (block) {
@@ -809,17 +913,28 @@ Process.prototype.reportAnd = function (block) {
 
     if (inputs.length < 1) {
         this.evaluateNextInput(block);
-    } else if (!inputs[0]) {
-        if (this.flashContext()) {return; }
-        this.returnValueToParentContext(false);
-        this.popContext();
-    } else if (inputs.length < 2) {
-        this.evaluateNextInput(block);
+    } else if (inputs.length === 1) {
+        // this.assertType(inputs[0], 'Boolean');
+        if (!inputs[0]) {
+            if (this.flashContext()) {return; }
+            this.returnValueToParentContext(false);
+            this.popContext();
+        } else {
+            this.evaluateNextInput(block);
+        }
     } else {
+        // this.assertType(inputs[1], 'Boolean');
         if (this.flashContext()) {return; }
-        this.returnValueToParentContext(inputs[1] === true);
+        // this.returnValueToParentContext(inputs[1] === true);
+        this.returnValueToParentContext(
+            this.hyperDyadic(this.reportBasicAnd, inputs[0], inputs[1])
+        );
         this.popContext();
     }
+};
+
+Process.prototype.reportBasicAnd = function (a, b) {
+    return a && b;
 };
 
 Process.prototype.doReport = function (block) {
@@ -876,7 +991,8 @@ Process.prototype.evaluateMultiSlot = function (multiSlot, argCount) {
         this.popContext();
     } else {
         if (argCount > inputs.length) {
-            this.evaluateNextInput(multiSlot);
+            // this.evaluateNextInput(multiSlot);
+            this.evaluateNextInputSet(multiSlot); // frame-optimized version
         } else {
             this.returnValueToParentContext(new List(inputs));
             this.popContext();
@@ -999,6 +1115,63 @@ Process.prototype.evaluateNextInput = function (element) {
     }
 };
 
+Process.prototype.evaluateNextInputSet = function (element) {
+    // Optimization to use instead of evaluateNextInput(), bums out a few
+    // frames and function calls to save a some milliseconds.
+    // the idea behind this optimization is to keep evaluating the inputs
+    // while we know for sure that we aren't boing to yield anyway
+    var args = element.inputs(),
+        sel = this.context.expression.selector,
+        outer = this.context.outerContext, // for tail call elimination
+        exp, ans;
+
+    while (args.length > this.context.inputs.length) {
+        exp = args[this.context.inputs.length];
+        if (exp.isUnevaluated) {
+            if (exp.isUnevaluated === true || exp.isUnevaluated()) {
+                if (sel === 'reify' || sel === 'reportScript') {
+                    this.context.addInput(exp);
+                } else {
+                    this.context.addInput(this.reify(exp, new List()));
+                }
+            } else {
+                this.pushContext(exp, outer);
+                break;
+            }
+        } else {
+            if (exp instanceof MultiArgMorph || exp instanceof ArgLabelMorph ||
+                    exp instanceof BlockMorph) {
+                 this.pushContext(exp, outer);
+                 break;
+            } else { // asuming an ArgMorph
+                if (this.flashContext()) {return; } // yield to flash
+                if (exp.bindingID) {
+                    if (this.isCatchingErrors) {
+                        try {
+                            ans = this.context.variables.getVar(exp.bindingID);
+                        } catch (error) {
+                            this.handleError(error, exp);
+                        }
+                    } else {
+                        ans = this.context.variables.getVar(exp.bindingID);
+                    }
+                } else {
+                    ans = exp.evaluate();
+                    if (ans) {
+                        if (exp.constructor === CommandSlotMorph ||
+                                exp.constructor === ReporterSlotMorph ||
+                                (exp instanceof CSlotMorph &&
+                                    (!exp.isStatic || exp.isLambda))) {
+                            ans = this.reify(ans, new List());
+                        }
+                    }
+                }
+                this.context.addInput(ans);
+            }
+        }
+    }
+};
+
 Process.prototype.doYield = function () {
     this.popContext();
     if (!this.isAtomic) {
@@ -1012,24 +1185,79 @@ Process.prototype.expectReport = function () {
 
 // Process Exception Handling
 
-Process.prototype.handleError = function (error, element) {
-    var m = element;
+Process.prototype.throwError = function (error, element) {
+    var m = element,
+        ide = this.homeContext.receiver.parentThatIsA(IDE_Morph);
     this.stop();
     this.errorFlag = true;
     this.topBlock.addErrorHighlight();
-    if (isNil(m) || isNil(m.world())) {m = this.topBlock; }
-    m.showBubble(
-        (m === element ? '' : 'Inside: ')
-            + error.name
-            + '\n'
-            + error.message,
-        this.exportResult,
-        this.receiver
-    );
+    if (ide.isAppMode) {
+        ide.showMessage(localize(error.name) + '\n' + error.message);
+    } else {
+        if (isNil(m) || isNil(m.world())) {m = this.topBlock; }
+        m.showBubble(
+            this.errorBubble(error, element),
+            this.exportResult,
+            this.receiver
+        );
+    }
 };
+
+Process.prototype.tryCatch = function (action, exception, errVarName) {
+    var next = this.context.continuation();
+
+    this.handleError = function(error) {
+        this.resetErrorHandling();
+        if (exception.expression instanceof CommandBlockMorph) {
+            exception.expression = exception.expression.blockSequence();
+        }
+        exception.pc = 0;
+        exception.outerContext.variables.addVar(errVarName);
+        exception.outerContext.variables.setVar(errVarName, error.message);
+        this.context = exception;
+        this.evaluate(next, new List(), true);
+    };
+
+    this.evaluate(action, new List(), true);
+};
+
+Process.prototype.resetErrorHandling = function () {
+    this.handleError = this.throwError;
+};
+
+Process.prototype.resetErrorHandling();
 
 Process.prototype.errorObsolete = function () {
     throw new Error('a custom block definition is missing');
+};
+
+Process.prototype.errorBubble = function (error, element) {
+    // Return a morph containing an image of the elment causing the error
+    // above the text of error.
+    var errorMorph = new AlignmentMorph('column', 5),
+        errorIsNested = !!element && isNil(element.world()),
+        errorPrefix = errorIsNested ? `${localize('Inside a custom block')}\n`
+            : '',
+        errorMessage = new TextMorph(
+            `${errorPrefix}${localize(error.name)}\n${localize(error.message)}`,
+            SyntaxElementMorph.prototype.fontSize
+        ),
+        blockToShow = element;
+
+    errorMorph.add(errorMessage);
+
+    if (errorIsNested && error.cause !== 'user') {
+        if (blockToShow.selector === 'reportGetVar') {
+            // if I am a single variable, show my caller in the output.
+            blockToShow = blockToShow.parent;
+        }
+        errorMorph.children[0].text += `\n${localize('The question came up at')}`;
+        errorMorph.children[0].fixLayout();
+        errorMorph.add(blockToShow.fullCopy());
+    }
+
+    errorMorph.fixLayout();
+    return errorMorph;
 };
 
 // Process Lambda primitives
@@ -1050,7 +1278,7 @@ Process.prototype.reify = function (topBlock, parameterNames, isCustomBlock) {
 
         if (!isCustomBlock && !parameterNames.length()) {
             // mark all empty slots with an identifier
-            context.expression.allEmptySlots().forEach(function (slot) {
+            context.expression.allEmptySlots().forEach(slot => {
                 i += 1;
                 if (slot instanceof MultiArgMorph) {
                     slot.bindingID = Symbol.for('arguments');
@@ -1067,7 +1295,7 @@ Process.prototype.reify = function (topBlock, parameterNames, isCustomBlock) {
                 : [this.context.expression.fullCopy()];
     }
 
-    context.inputs = parameterNames.asArray();
+    context.inputs = parameterNames.itemsArray();
     context.receiver
         = this.context ? this.context.receiver : this.receiver;
     context.origin = context.receiver; // for serialization
@@ -1092,9 +1320,12 @@ Process.prototype.reifyPredicate = function (topBlock, parameterNames) {
 };
 
 Process.prototype.reportJSFunction = function (parmNames, body) {
+    if (!this.enableJS) {
+        throw new Error('JavaScript extensions for Snap!\nare turned off');
+    }
     return Function.apply(
         null,
-        parmNames.asArray().concat([body])
+        parmNames.itemsArray().concat([body])
     );
 };
 
@@ -1107,14 +1338,13 @@ Process.prototype.evaluate = function (
     args,
     isCommand
 ) {
-    if (!context) {return null; }
+    if (!context) {
+        return this.returnValueToParentContext(null);
+    }
     if (context instanceof Function) {
-        // if (!this.enableJS) {
-        //     throw new Error('JavaScript is not enabled');
-        // }
         return context.apply(
             this.blockReceiver(),
-            args.asArray().concat([this])
+            args.itemsArray().concat([this])
         );
     }
     if (context.isContinuation) {
@@ -1129,7 +1359,7 @@ Process.prototype.evaluate = function (
         exit,
         runnable,
         expr,
-        parms = args.asArray(),
+        parms = args.itemsArray(),
         i,
         value;
 
@@ -1147,7 +1377,7 @@ Process.prototype.evaluate = function (
 
     if (context.expression instanceof ReporterBlockMorph) {
         // auto-"warp" nested reporters
-        this.readyToYield = (Date.now() - this.lastYield > this.timeout);
+        this.readyToYield = (this.currentTime - this.lastYield > this.timeout);
     }
 
     // assign arguments to parameters
@@ -1249,7 +1479,12 @@ Process.prototype.initializeFor = function (context, args) {
         );
     }
     if (!(context instanceof Context)) {
-        throw new Error('expecting a ring but getting ' + context);
+        throw new Error(
+            localize('expecting a') + ' ' +
+            localize('ring') + ' ' +
+            localize('but getting a') + ' ' +
+            localize(this.reportTypeOf(context))
+        );
     }
 
     var outer = new Context(null, null, context.outerContext),
@@ -1257,7 +1492,7 @@ Process.prototype.initializeFor = function (context, args) {
             context.expression,
             outer
             ),
-        parms = args.asArray(),
+        parms = args.itemsArray(),
         i,
         value;
 
@@ -1353,7 +1588,7 @@ Process.prototype.doStopCustomBlock = function () {
 Process.prototype.doCallCC = function (aContext, isReporter) {
     this.evaluate(
         aContext,
-        new List([this.context.continuation()]),
+        new List([this.context.continuation(isReporter)]),
         !isReporter
     );
 };
@@ -1363,7 +1598,7 @@ Process.prototype.reportCallCC = function (aContext) {
 };
 
 Process.prototype.runContinuation = function (aContext, args) {
-    var parms = args.asArray();
+    var parms = args.itemsArray();
 
     // determine whether the continuations is to show the result
     // in a value-balloon becuse the user has directly clicked on a reporter
@@ -1393,7 +1628,7 @@ Process.prototype.evaluateCustomBlock = function () {
         context = method.body,
         declarations = method.declarations,
         args = new List(this.context.inputs),
-        parms = args.asArray(),
+        parms = args.itemsArray(),
         runnable,
         exit,
         i,
@@ -1407,7 +1642,7 @@ Process.prototype.evaluateCustomBlock = function () {
 
     outer.variables.parentFrame = block.variables;
 
-    // block (instance) var support, experimental:
+    // block (instance) var support:
     // only splice in block vars if any are defined, because block vars
     // can cause race conditions in global block definitions that
     // access sprite-local variables at the same time.
@@ -1467,7 +1702,7 @@ Process.prototype.evaluateCustomBlock = function () {
             runnable.parentContext = exit;
         }
         // auto-"warp" nested reporters
-        this.readyToYield = (Date.now() - this.lastYield > this.timeout);
+        this.readyToYield = (this.currentTime - this.lastYield > this.timeout);
     } else {
         // tag all "stop this block" blocks with the current
         // procedureCount as exitTag, and mark all "report" blocks
@@ -1492,9 +1727,9 @@ Process.prototype.evaluateCustomBlock = function () {
 
 Process.prototype.doDeclareVariables = function (varNames) {
     var varFrame = this.context.outerContext.variables;
-    varNames.asArray().forEach(function (name) {
-        varFrame.addVar(name);
-    });
+    varNames.itemsArray().forEach(name =>
+        varFrame.addVar(name)
+    );
 };
 
 Process.prototype.doSetVar = function (varName, value) {
@@ -1522,7 +1757,7 @@ Process.prototype.doSetVar = function (varName, value) {
 Process.prototype.doChangeVar = function (varName, value) {
     var varFrame = this.context.variables,
         name = varName;
-
+    this.assertType(value, 'number');
     if (name instanceof Context) {
         if (name.expression.selector === 'reportGetVar') {
             name.variables.changeVar(
@@ -1543,8 +1778,9 @@ Process.prototype.reportGetVar = function () {
     );
 };
 
-Process.prototype.doShowVar = function (varName) {
-    var varFrame = this.context.variables,
+Process.prototype.doShowVar = function (varName, context) {
+    // context is an optional start-context to be used by extensions
+    var varFrame = (context || (this.context || this.homeContext)).variables,
         stage,
         watcher,
         target,
@@ -1557,7 +1793,7 @@ Process.prototype.doShowVar = function (varName) {
         if (name.expression.selector === 'reportGetVar') {
             name = name.expression.blockSpec;
         } else {
-            this.doChangePrimitiveVisibility(name.expression, false);
+            this.blockReceiver().changeBlockVisibility(name.expression, false);
             return;
         }
     }
@@ -1569,11 +1805,9 @@ Process.prototype.doShowVar = function (varName) {
             // first try to find an existing (hidden) watcher
             watcher = detect(
                 stage.children,
-                function (morph) {
-                    return morph instanceof WatcherMorph
-                        && morph.target === target
-                        && morph.getter === name;
-                }
+                morph => morph instanceof WatcherMorph &&
+                    morph.target === target &&
+                        morph.getter === name
             );
             if (watcher !== null) {
                 watcher.show();
@@ -1603,13 +1837,15 @@ Process.prototype.doShowVar = function (varName) {
             }
             stage.add(watcher);
             watcher.fixLayout();
+            watcher.rerender();
         }
     }
 };
 
-Process.prototype.doHideVar = function (varName) {
+Process.prototype.doHideVar = function (varName, context) {
     // if no varName is specified delete all watchers on temporaries
-    var varFrame = this.context.variables,
+    // context is an optional start-context to be used by extensions
+    var varFrame = (context || this.context).variables,
         stage,
         watcher,
         target,
@@ -1619,7 +1855,7 @@ Process.prototype.doHideVar = function (varName) {
         if (name.expression.selector === 'reportGetVar') {
             name = name.expression.blockSpec;
         } else {
-            this.doChangePrimitiveVisibility(name.expression, true);
+            this.blockReceiver().changeBlockVisibility(name.expression, true);
             return;
         }
     }
@@ -1633,11 +1869,9 @@ Process.prototype.doHideVar = function (varName) {
             target = varFrame.find(name);
             watcher = detect(
                 stage.children,
-                function (morph) {
-                    return morph instanceof WatcherMorph
-                        && morph.target === target
-                        && morph.getter === name;
-                }
+                morph => morph instanceof WatcherMorph &&
+                    morph.target === target &&
+                        morph.getter === name
             );
             if (watcher !== null) {
                 if (watcher.isTemporary()) {
@@ -1655,40 +1889,13 @@ Process.prototype.doRemoveTemporaries = function () {
     if (this.homeContext.receiver) {
         stage = this.homeContext.receiver.parentThatIsA(StageMorph);
         if (stage) {
-            stage.watchers().forEach(function (watcher) {
+            stage.watchers().forEach(watcher => {
                 if (watcher.isTemporary()) {
                     watcher.destroy();
                 }
             });
         }
     }
-};
-
-// Process hiding and showing primitives primitives :-)
-
-Process.prototype.doChangePrimitiveVisibility = function (aBlock, hideIt) {
-    var ide = this.homeContext.receiver.parentThatIsA(IDE_Morph),
-        dict,
-        cat;
-    if (!ide || (aBlock.selector === 'evaluateCustomBlock')) {
-        return;
-    }
-    if (hideIt) {
-        StageMorph.prototype.hiddenPrimitives[aBlock.selector] = true;
-    } else {
-        delete StageMorph.prototype.hiddenPrimitives[aBlock.selector];
-    }
-    dict = {
-        doWarp: 'control',
-        reifyScript: 'operators',
-        reifyReporter: 'operators',
-        reifyPredicate: 'operators',
-        doDeclareVariables: 'variables'
-    };
-    cat = dict[this.selector] || this.category;
-    if (cat === 'lists') {cat = 'variables'; }
-    ide.flushBlocksCache(cat);
-    ide.refreshPalette();
 };
 
 // Process sprite inheritance primitives
@@ -1721,7 +1928,7 @@ Process.prototype.doDeleteAttr = function (attrName) {
     }
 };
 
-// experimental message passing primitives
+// message passing primitives
 
 Process.prototype.doTellTo = function (sprite, context, args) {
     this.doRun(
@@ -1757,6 +1964,7 @@ Process.prototype.doAddToList = function (element, list) {
     this.assertType(list, 'list');
     if (list.type) {
         this.assertType(element, list.type);
+        list = this.shadowListAttribute(list);
     }
     list.add(element);
 };
@@ -1764,6 +1972,9 @@ Process.prototype.doAddToList = function (element, list) {
 Process.prototype.doDeleteFromList = function (index, list) {
     var idx = index;
     this.assertType(list, 'list');
+    if (list.type) {
+        list = this.shadowListAttribute(list);
+    }
     if (this.inputOption(index) === 'all') {
         return list.clear();
     }
@@ -1783,12 +1994,13 @@ Process.prototype.doInsertInList = function (element, index, list) {
     this.assertType(list, 'list');
     if (list.type) {
         this.assertType(element, list.type);
+        list = this.shadowListAttribute(list);
     }
     if (index === '') {
         return null;
     }
     if (this.inputOption(index) === 'any') {
-        idx = this.reportRandom(1, list.length() + 1);
+        idx = this.reportBasicRandom(1, list.length() + 1);
     }
     if (this.inputOption(index) === 'last') {
         idx = list.length() + 1;
@@ -1801,12 +2013,13 @@ Process.prototype.doReplaceInList = function (index, list, element) {
     this.assertType(list, 'list');
     if (list.type) {
         this.assertType(element, list.type);
+        list = this.shadowListAttribute(list);
     }
     if (index === '') {
         return null;
     }
     if (this.inputOption(index) === 'any') {
-        idx = this.reportRandom(1, list.length());
+        idx = this.reportBasicRandom(1, list.length());
     }
     if (this.inputOption(index) === 'last') {
         idx = list.length();
@@ -1814,24 +2027,134 @@ Process.prototype.doReplaceInList = function (index, list, element) {
     list.put(element, idx);
 };
 
+Process.prototype.shadowListAttribute = function (list) {
+    // private - check whether the list is an attribute that needs to be
+    // shadowed. Use only on typed lists for performance.
+    var rcvr;
+    if (list.type === 'costume' || list.type === 'sound') {
+        rcvr = this.blockReceiver();
+        if (list === rcvr.costumes) {
+            rcvr.shadowAttribute('costumes');
+            list = rcvr.costumes;
+        } else if (list === rcvr.sounds) {
+            rcvr.shadowAttribute('sounds');
+            list = rcvr.sounds;
+        }
+    }
+    return list;
+};
+
+// Process accessing list elements - hyper dyadic
+
 Process.prototype.reportListItem = function (index, list) {
-    var idx = index;
     this.assertType(list, 'list');
     if (index === '') {
         return '';
     }
     if (this.inputOption(index) === 'any') {
-        idx = this.reportRandom(1, list.length());
+        return list.at(this.reportBasicRandom(1, list.length()));
     }
     if (this.inputOption(index) === 'last') {
-        idx = list.length();
+        return list.at(list.length());
     }
-    return list.at(idx);
+    if (index instanceof List && this.enableHyperOps) {
+        return list.query(index);
+    }
+    return list.at(index);
+};
+
+// Process - tabular list ops
+
+Process.prototype.reportTranspose = function (list) {
+    this.assertType(list, 'list');
+    return list.transpose();
+};
+
+Process.prototype.reportCrossproduct = function (lists) {
+    this.assertType(lists, 'list');
+    if (lists.isEmpty()) {
+        return lists;
+    }
+    this.assertType(lists.at(1), 'list');
+    return lists.crossproduct();
+};
+
+Process.prototype.reportReshape = function (list, shape) {
+    this.assertType(shape, 'list');
+    list = list instanceof List ? list : new List([list]);
+    return list.reshape(shape);
+};
+
+Process.prototype.reportSlice = function (list, indices) {
+    // currently not in use
+    this.assertType(list, 'list');
+    this.assertType(indices, 'list');
+    return list.slice(indices);
+};
+
+// Process - other basic list accessors
+
+Process.prototype.reportListAttribute = function (choice, list) {
+    var option = this.inputOption(choice);
+    switch (option) {
+    case 'length':
+        this.assertType(list, 'list');
+        return list.length();
+    case 'size':
+        this.assertType(list, 'list');
+        return list.size();
+    case 'rank':
+        return list instanceof List ? list.rank() : 0;
+    case 'dimensions':
+        return list instanceof List ? list.shape() : new List();
+    case 'flatten':
+        return list instanceof List ? list.ravel() : new List([list]);
+    case 'columns':
+        this.assertType(list, 'list');
+        return list.columns();
+    case 'transpose':
+        this.assertType(list, 'list');
+        return list.transpose();
+    case 'reverse':
+        this.assertType(list, 'list');
+        return list.reversed();
+    case 'lines':
+        this.assertType(list, 'list');
+        if (list.canBeTXT()) {
+            return list.asTXT();
+        }
+        throw new Error(
+            localize('unable to convert to') + ' ' + localize('lines')
+        );
+    case 'csv':
+        this.assertType(list, 'list');
+        if (list.canBeCSV()) {
+            return list.asCSV();
+        }
+        throw new Error(
+            localize('unable to convert to') + ' ' + localize('CSV')
+        );
+    case 'json':
+        this.assertType(list, 'list');
+        if (list.canBeJSON()) {
+            return list.asJSON();
+        }
+        throw new Error(
+            localize('unable to convert to') + ' ' + localize('JSON')
+        );
+    default:
+        return 0;
+    }
 };
 
 Process.prototype.reportListLength = function (list) {
     this.assertType(list, 'list');
     return list.length();
+};
+
+Process.prototype.reportListIndex = function(element, list) {
+    this.assertType(list, 'list');
+    return list.indexOf(element);
 };
 
 Process.prototype.reportListContainsItem = function (list, element) {
@@ -1850,9 +2173,115 @@ Process.prototype.doShowTable = function (list) {
     new TableDialogMorph(list).popUp(this.blockReceiver().world());
 };
 
-// Process interpolated non-HOF list primitives
+// Process non-HOF list primitives
 
 Process.prototype.reportNumbers = function (start, end) {
+    // hyper-dyadic
+    if (this.enableHyperOps) {
+        return this.hyperDyadic(
+            (strt, stp) => this.reportBasicNumbers(strt, stp),
+            start,
+            end
+        );
+    }
+    return this.reportLinkedNumbers(start, end);
+};
+
+Process.prototype.reportBasicNumbers = function (start, end) {
+    // answer a new arrayed list containing an linearly ascending progression
+    // of integers beginning at start to end.
+    var result, len, i,
+        s = +start,
+        e = +end,
+        n = s;
+
+    this.assertType(s, 'number');
+    this.assertType(e, 'number');
+
+    if (e > s) {
+        len = Math.floor(e - s);
+        result = new Array(len);
+        for(i = 0; i <= len; i += 1) {
+            result[i] = n;
+            n += 1;
+        }
+    } else {
+        len = Math.floor(s - e);
+        result = new Array(len);
+        for(i = 0; i <= len; i += 1) {
+            result[i] = n;
+            n -= 1;
+        }
+    }
+    return new List(result);
+};
+
+Process.prototype.reportListCombination = function (choice, lists) {
+    // experimental, currently not in use
+    var option = this.inputOption(choice);
+    switch (option) {
+    case 'append':
+        return this.reportConcatenatedLists(lists);
+    case 'cross product':
+        return this.reportCrossproduct(lists);
+    default:
+        return 0;
+    }
+};
+
+Process.prototype.reportConcatenatedLists = function (lists) {
+    var first, result, rows, row, rowIdx, cols, col;
+    this.assertType(lists, 'list');
+    if (lists.isEmpty()) {
+        return lists;
+    }
+    first = lists.at(1);
+    this.assertType(first, 'list');
+    if (first.isLinked) { // link everything
+        return this.concatenateLinkedLists(lists);
+    }
+
+    // in case the first sub-list is arrayed
+    result = [];
+    rows = lists.length();
+    for (rowIdx = 1; rowIdx <= rows; rowIdx += 1) {
+        row = lists.at(rowIdx);
+        this.assertType(row, 'list');
+        cols = row.length();
+        for (col = 1; col <= cols; col += 1) {
+            result.push(row.at(col));
+        }
+    }
+    return new List(result);
+};
+
+Process.prototype.concatenateLinkedLists = function (lists) {
+    var first;
+    if (lists.isEmpty()) {
+        return lists;
+    }
+    first = lists.at(1);
+    this.assertType(first, 'list');
+    if (lists.length() === 1) {
+        return first;
+    }
+    if (first.isEmpty()) {
+        return this.concatenateLinkedLists(lists.cdr());
+    }
+    return lists.cons(
+        first.at(1),
+        this.concatenateLinkedLists(
+            lists.cons(
+                first.cdr(),
+                lists.cdr()
+            )
+        )
+    );
+};
+
+// Process interpolated non-HOF list primitives
+
+Process.prototype.reportLinkedNumbers = function (start, end) {
     // answer a new linked list containing an linearly ascending progression
     // of integers beginning at start to end.
     // this is interpolated so it can handle big ranges of numbers
@@ -1890,6 +2319,7 @@ Process.prototype.doIf = function () {
         outer = this.context.outerContext, // for tail call elimination
         isCustomBlock = this.context.isCustomBlock;
 
+    // this.assertType(args[0], ['Boolean']);
     this.popContext();
     if (args[0]) {
         if (args[1]) {
@@ -1905,6 +2335,7 @@ Process.prototype.doIfElse = function () {
         outer = this.context.outerContext, // for tail call elimination
         isCustomBlock = this.context.isCustomBlock;
 
+    // this.assertType(args[0], ['Boolean']);
     this.popContext();
     if (args[0]) {
         if (args[1]) {
@@ -1925,20 +2356,92 @@ Process.prototype.doIfElse = function () {
 };
 
 Process.prototype.reportIfElse = function (block) {
-    var inputs = this.context.inputs;
+    var inputs = this.context.inputs,
+        accumulator,
+        condition,
+        expression,
+        trueIsBlock,
+        falseIsBlock;
 
     if (inputs.length < 1) {
+        // evaluate the first input, either a Boolean or a (nested) list
         this.evaluateNextInput(block);
-    } else if (inputs.length > 1) {
+        return;
+    }
+
+    if (inputs[0] instanceof List && this.enableHyperOps) {
+        // hyperize a (nested) list of Booleans
+        if (this.context.accumulator === null) {
+            // cache literal true/false cases for optimized evaluation
+            trueIsBlock = block.inputs()[1] instanceof BlockMorph;
+            falseIsBlock = block.inputs()[2] instanceof BlockMorph;
+            this.context.accumulator = {
+                results : [],
+                trueIsLiteral : !trueIsBlock,
+                trueCase : trueIsBlock ? null : block.inputs()[1].evaluate(),
+                falseIsLiteral : !falseIsBlock,
+                falseCase : falseIsBlock ? null : block.inputs()[2].evaluate()
+            };
+            // optimize if both true-/false- cases are literals
+            // for atomic conditions:
+            if (!trueIsBlock && !falseIsBlock) {
+                this.returnValueToParentContext(inputs[0].deepMap(
+                    leaf => leaf ? this.context.accumulator.trueCase
+                        : this.context.accumulator.falseCase)
+                );
+                this.popContext();
+                return;
+            }
+        } else if (inputs.length > 1) {
+            // retrieve & remember previous result & remove it from the inputs
+            this.context.accumulator.results.push(inputs.pop());
+        }
+        accumulator = this.context.accumulator;
+        if (accumulator.results.length === inputs[0].length()) {
+            // done with all the conditions in the current list
+            this.returnValueToParentContext(
+                new List(accumulator.results)
+            );
+            this.popContext();
+            return;
+        }
+        condition = inputs[0].at(accumulator.results.length + 1);
+
+        // optimize single literal true-/false- cases for atomic conditions:
+        if (!(condition instanceof List)) {
+            if (condition && accumulator.trueIsLiteral) {
+                accumulator.results.push(accumulator.trueCase);
+                return;
+            }
+            if (!condition && accumulator.falseIsLiteral) {
+                accumulator.results.push(accumulator.falseCase);
+                return;
+            }
+        }
+
+        this.pushContext(block); // recursive call
+        this.context.addInput(condition);
+        // optimize evaluation of literals:
+        this.context.accumulator = copy(accumulator);
+        this.context.accumulator.results = [];
+        return;
+    }
+
+    // handle a scalar condition
+    if (inputs.length > 1) {
+        // done with evaluating a case, retrieve and return its result
         if (this.flashContext()) {return; }
         this.returnValueToParentContext(inputs.pop());
         this.popContext();
-    } else if (inputs[0]) {
-        this.evaluateNextInput(block);
-    } else {
-        inputs.push(null);
-        this.evaluateNextInput(block);
+        return;
     }
+    // this.assertType(inputs[0], ['Boolean']);
+    if (inputs[0]) {
+        expression = block.inputs()[1]; // true block
+    } else {
+        expression = block.inputs()[2]; // false block
+    }
+    this.pushContext(expression);
 };
 
 // Process process related primitives
@@ -1948,36 +2451,18 @@ Process.prototype.doStop = function () {
 };
 
 Process.prototype.doStopAll = function () {
-    var stage, ide;
+    var ide;
     if (this.homeContext.receiver) {
-        stage = this.homeContext.receiver.parentThatIsA(StageMorph);
-        if (stage) {
-            if (stage.enableCustomHatBlocks) {
-                stage.threads.pauseCustomHatBlocks =
-                    !stage.threads.pauseCustomHatBlocks;
-            } else {
-                stage.threads.pauseCustomHatBlocks = false;
-            }
-            stage.stopAllActiveSounds();
-            stage.threads.resumeAll(stage);
-            stage.keysPressed = {};
-            stage.runStopScripts();
-            stage.threads.stopAll();
-            if (stage.projectionSource) {
-                stage.stopProjection();
-            }
-            stage.children.forEach(function (morph) {
-                if (morph.stopTalking) {
-                    morph.stopTalking();
-                }
-            });
-            stage.removeAllClones();
-        }
-        ide = stage.parentThatIsA(IDE_Morph);
-        if (ide) {
-            ide.controlBar.pauseButton.refresh();
-            ide.controlBar.stopButton.refresh();
-        }
+        ide = this.homeContext.receiver.parentThatIsA(IDE_Morph);
+        ide.scene.stop();
+    }
+};
+
+Process.prototype.doStopAllScenes = function () {
+    var ide;
+    if (this.homeContext.receiver) {
+        ide = this.homeContext.receiver.parentThatIsA(IDE_Morph);
+        ide.scenes.map(scn => scn.stop(true));
     }
 };
 
@@ -1985,6 +2470,9 @@ Process.prototype.doStopThis = function (choice) {
     switch (this.inputOption(choice)) {
     case 'all':
         this.doStopAll();
+        break;
+    case 'all scenes':
+        this.doStopAllScenes();
         break;
     case 'this script':
         this.doStop();
@@ -2008,7 +2496,8 @@ Process.prototype.doStopOthers = function (choice) {
                 break;
             case 'other scripts in sprite':
                 stage.threads.stopAllForReceiver(
-                    this.homeContext.receiver,
+                    this.context.outerContext.receiver,
+                    // this.homeContext.receiver,
                     this
                 );
                 break;
@@ -2034,12 +2523,14 @@ Process.prototype.doWarp = function (body) {
                 this.homeContext.receiver.startWarp();
             }
             stage = this.homeContext.receiver.parentThatIsA(StageMorph);
-            if (stage) {
-                stage.fps = 0; // variable frame rate
-            }
         }
-        this.pushContext('doYield');
-        this.context.isCustomBlock = isCustomBlock;
+
+        // this.pushContext('doYield'); // no longer needed in Morphic2
+        this.pushContext('popContext'); // instead we do this...
+
+        if (this.context) {
+            this.context.isCustomBlock = isCustomBlock;
+        }
         if (!this.isAtomic) {
             this.pushContext('doStopWarping');
         }
@@ -2059,9 +2550,6 @@ Process.prototype.doStopWarping = function () {
             this.homeContext.receiver.endWarp();
         }
         stage = this.homeContext.receiver.parentThatIsA(StageMorph);
-        if (stage) {
-            stage.fps = stage.frameRate; //  back to fixed frame rate
-        }
     }
 };
 
@@ -2171,7 +2659,8 @@ Process.prototype.doRepeat = function (counter, body) {
         outer = this.context.outerContext, // for tail call elimination
         isCustomBlock = this.context.isCustomBlock;
 
-    if (counter < 1) { // was '=== 0', which caused infinite loops on non-ints
+    if (isNaN(counter) || counter < 1) {
+	// was '=== 0', which caused infinite loops on non-ints
         return null;
     }
     this.popContext();
@@ -2186,6 +2675,7 @@ Process.prototype.doRepeat = function (counter, body) {
 };
 
 Process.prototype.doUntil = function (goalCondition, body) {
+    // this.assertType(goalCondition, ['Boolean']);
     if (goalCondition) {
         this.popContext();
         this.pushContext('doYield');
@@ -2200,6 +2690,7 @@ Process.prototype.doUntil = function (goalCondition, body) {
 };
 
 Process.prototype.doWaitUntil = function (goalCondition) {
+    // this.assertType(goalCondition, ['Boolean']);
     if (goalCondition) {
         this.popContext();
         this.pushContext('doYield');
@@ -2238,13 +2729,13 @@ Process.prototype.doForEach = function (upvar, list, script) {
             this.context.accumulator.source.cdr();
     } else { // arrayed
         this.context.accumulator.idx += 1;
-        next = list.at(this.context.accumulator.idx);
+        next = this.context.accumulator.source.at(this.context.accumulator.idx);
     }
     this.pushContext('doYield');
     this.pushContext();
     this.context.outerContext.variables.addVar(upvar);
     this.context.outerContext.variables.setVar(upvar, next);
-    this.evaluate(script, new List([next]), true);
+    this.evaluate(script, new List(/*[next]*/), true);
 };
 
 Process.prototype.doFor = function (upvar, start, end, script) {
@@ -2260,8 +2751,8 @@ Process.prototype.doFor = function (upvar, start, end, script) {
         this.assertType(end, 'number');
         dta = this.context.accumulator = {
             test : +start < +end ?
-                function () {return vars.getVar(upvar) > +end; }
-                    : function () {return vars.getVar(upvar) < +end; },
+                (() => vars.getVar(upvar) > +end)
+                : (() => vars.getVar(upvar) < +end),
             step : +start < +end ? 1 : -1,
             parms : new List() // empty parameters, reusable to avoid GC
         };
@@ -2475,7 +2966,7 @@ Process.prototype.reportFindFirst = function (predicate, list) {
                 this.context.accumulator.source.cdr();
         }
         if (this.context.accumulator.remaining === 0) {
-            this.returnValueToParentContext(false);
+            this.returnValueToParentContext('');
             return;
         }
         index = this.context.accumulator.idx;
@@ -2496,7 +2987,7 @@ Process.prototype.reportFindFirst = function (predicate, list) {
             }
         }
         if (this.context.accumulator.idx === list.length()) {
-            this.returnValueToParentContext(false);
+            this.returnValueToParentContext('');
             return;
         }
         this.context.accumulator.idx += 1;
@@ -2527,12 +3018,23 @@ Process.prototype.reportCombine = function (list, reporter) {
 
     var next, current, index, parms;
     this.assertType(list, 'list');
-    if (list.length() < 2) {
-        this.returnValueToParentContext(list.length() ? list.at(1) : 0);
-        return;
-    }
     if (list.isLinked) {
         if (this.context.accumulator === null) {
+            // check for special cases to speed up
+            if (this.canRunOptimizedForCombine(reporter)) {
+                return this.reportListAggregation(
+                    list,
+                    reporter.expression.selector
+                );
+            }
+
+            // test for base cases
+            if (list.length() < 2) {
+                this.returnValueToParentContext(list.length() ? list.at(1) : 0);
+                return;
+            }
+
+            // initialize the accumulator
             this.context.accumulator = {
                 source : list.cdr(),
                 idx : 1,
@@ -2553,6 +3055,21 @@ Process.prototype.reportCombine = function (list, reporter) {
         next = this.context.accumulator.source.at(1);
     } else { // arrayed
         if (this.context.accumulator === null) {
+            // check for special cases to speed up
+            if (this.canRunOptimizedForCombine(reporter)) {
+                return this.reportListAggregation(
+                    list,
+                    reporter.expression.selector
+                );
+            }
+
+            // test for base cases
+            if (list.length() < 2) {
+                this.returnValueToParentContext(list.length() ? list.at(1) : 0);
+                return;
+            }
+
+            // initialize the accumulator
             this.context.accumulator = {
                 idx : 1,
                 target : list.at(1)
@@ -2578,6 +3095,78 @@ Process.prototype.reportCombine = function (list, reporter) {
         parms.push(list);
     }
     this.evaluate(reporter, new List(parms));
+};
+
+Process.prototype.reportListAggregation = function (list, selector) {
+    // private - used by reportCombine to optimize certain commutative
+    // operations such as sum, product, min, max hyperized all at once
+    var len = list.length(),
+        result, i, op;
+    op = {
+        reportVariadicSum: 'reportSum',
+        reportVariadicProduct: 'reportProduct',
+        reportVariadicMin: 'reportMin',
+        reportVariadicMax: 'reportMax'
+    }[selector] || selector;
+    if (len === 0) {
+        switch (op) {
+        case 'reportProduct':
+            return 1;
+        case 'reportMin':
+            return Infinity;
+        case 'reportMax':
+            return -Infinity;
+        default: // reportSum
+            return 0;
+        }
+    }
+    result = list.at(1);
+    if (len > 1) {
+        for (i = 2; i <= len; i += 1) {
+            result = this[op](result, list.at(i));
+        }
+    }
+    return result;
+};
+
+Process.prototype.canRunOptimizedForCombine = function (aContext) {
+    // private - used by reportCombine to check for optimizable
+    // special cases
+    var op = aContext.expression.selector,
+        slots,
+        eligible;
+    if (!op) {
+        return false;
+    }
+    eligible = [
+        'reportVariadicSum',
+        'reportVariadicProduct',
+        'reportVariadicMin',
+        'reportVariadicMax'
+    ];
+    if (!contains(eligible, op)) {
+        return false;
+    }
+
+    // scan the expression's inputs,
+    // make sure there are exactly two and none is
+    // a non-empty input slot or a variable getter whose name doesn't
+    // correspond to an input of the context.
+    // make sure the context has either no or exactly two inputs.
+    slots = aContext.expression.inputs()[0].inputs();
+    if (slots.length !== 2) {
+        return false;
+    }
+    if (aContext.inputs.length === 0) {
+        return slots.every(each => each.bindingID);
+    }
+    if (aContext.inputs.length !== 2) {
+        return false;
+    }
+    return slots.every(each =>
+        each.selector === 'reportGetVar' &&
+            contains(aContext.inputs, each.blockSpec)
+    );
 };
 
 // Process interpolated primitives
@@ -2677,7 +3266,7 @@ Process.prototype.doPlaySoundUntilDone = function (name) {
 Process.prototype.doStopAllSounds = function () {
     var stage = this.homeContext.receiver.parentThatIsA(StageMorph);
     if (stage) {
-        stage.threads.processes.forEach(function (thread) {
+        stage.threads.processes.forEach(thread => {
             if (thread.context) {
                 thread.context.stopMusic();
                 if (thread.context.activeAudio) {
@@ -2697,7 +3286,7 @@ Process.prototype.doPlaySoundAtRate = function (name, rate) {
             : (typeof name === 'number' ? this.blockReceiver().sounds.at(name)
                 : detect(
                     this.blockReceiver().sounds.asArray(),
-                    function (s) {return s.name === name.toString(); }
+                    s => s.name === name.toString()
             )
         );
         if (!sound.audioBuffer) {
@@ -2725,7 +3314,7 @@ Process.prototype.doPlaySoundAtRate = function (name, rate) {
     }
     source.pause = source.stop;
     source.ended = false;
-    source.onended = function () {this.ended = true; };
+    source.onended = () => source.ended = true;
     source.start();
     rcvr.parentThatIsA(StageMorph).activeSounds.push(source);
     return source;
@@ -2738,7 +3327,7 @@ Process.prototype.reportGetSoundAttribute = function (choice, soundName) {
                 : (soundName instanceof List ? this.encodeSound(soundName)
                     : detect(
                         this.blockReceiver().sounds.asArray(),
-                        function (s) {return s.name === soundName.toString(); }
+                        s => s.name === soundName.toString()
                     )
                 )
             ),
@@ -2756,18 +3345,18 @@ Process.prototype.reportGetSoundAttribute = function (choice, soundName) {
     switch (option) {
     case 'samples':
         if (!sound.cachedSamples) {
-            sound.cachedSamples = function (sound) {
+            sound.cachedSamples = function (sound, untype) {
                 var buf = sound.audioBuffer,
                     result, i;
                 if (buf.numberOfChannels > 1) {
                     result = new List();
                     for (i = 0; i < buf.numberOfChannels; i += 1) {
-                        result.add(new List(buf.getChannelData(i)));
+                        result.add(new List(untype(buf.getChannelData(i))));
                     }
                     return result;
                 }
-                return new List(buf.getChannelData(0));
-            } (sound);
+                return new List(untype(buf.getChannelData(0)));
+            } (sound, this.untype);
         }
         return sound.cachedSamples;
     case 'sample rate':
@@ -2785,8 +3374,8 @@ Process.prototype.reportGetSoundAttribute = function (choice, soundName) {
 
 Process.prototype.decodeSound = function (sound, callback) {
     // private - callback is optional and invoked with sound as argument
-    var base64, binaryString, len, bytes, i, arrayBuffer, audioCtx,
-        myself = this;
+    var base64, binaryString, len, bytes, i, arrayBuffer, audioCtx;
+
     if (sound.audioBuffer) {
         return (callback || nop)(sound);
     }
@@ -2803,13 +3392,13 @@ Process.prototype.decodeSound = function (sound, callback) {
         sound.isDecoding = true;
         audioCtx.decodeAudioData(
             arrayBuffer,
-            function(buffer) {
+            buffer => {
                 sound.audioBuffer = buffer;
                 sound.isDecoding = false;
             },
-            function (err) {
+            err => {
                 sound.isDecoding = false;
-                myself.handleError(err);
+                this.handleError(err);
             }
         );
     }
@@ -2839,14 +3428,14 @@ Process.prototype.encodeSound = function (samples, rate) {
     }
     if (channels === 1) {
         arrayBuffer.copyToChannel(
-            Float32Array.from(samples.asArray()),
+            Float32Array.from(samples.itemsArray()),
             0,
             0
         );
     } else {
         for (i = 0; i < channels; i += 1) {
             arrayBuffer.copyToChannel(
-                Float32Array.from(samples.at(i + 1).asArray()),
+                Float32Array.from(samples.at(i + 1).itemsArray()),
                 i,
                 0
             );
@@ -2864,8 +3453,7 @@ Process.prototype.reportNewSoundFromSamples = function (samples, rate) {
     // this method inspired by: https://github.com/Jam3/audiobuffer-to-wav
     // https://www.russellgood.com/how-to-convert-audiobuffer-to-audio-file
 
-    var audio, blob, reader,
-        myself = this;
+    var audio, blob, reader;
 
     if (isNil(this.context.accumulator)) {
         this.assertType(samples, 'list'); // check only the first time
@@ -2882,9 +3470,9 @@ Process.prototype.reportNewSoundFromSamples = function (samples, rate) {
             {type: "audio/wav"}
         );
         reader = new FileReader();
-        reader.onload = function () {
+        reader.onload = () => {
             audio.src = reader.result;
-            myself.context.accumulator.audio = audio;
+            this.context.accumulator.audio = audio;
         };
         reader.readAsDataURL(blob);
     }
@@ -3007,19 +3595,29 @@ Process.prototype.reportAudio = function (choice) {
         case 'note':
             return stage.microphone.note;
         case 'samples':
-            return new List(stage.microphone.signals);
+            return new List(this.untype(stage.microphone.signals));
         case 'sample rate':
             return stage.microphone.audioContext.sampleRate;
         case 'output':
-            return new List(stage.microphone.output);
+            return new List(this.untype(stage.microphone.output));
         case 'spectrum':
-            return new List(stage.microphone.frequencies);
+            return new List(this.untype(stage.microphone.frequencies));
         default:
             return null;
         }
     }
     this.pushContext('doYield');
     this.pushContext();
+};
+
+Process.prototype.untype = function (typedArray) {
+    var len = typedArray.length,
+        arr = new Array(len),
+        i;
+    for (i = 0; i < len; i += 1) {
+        arr[i] = typedArray[i];
+    }
+    return arr;
 };
 
 Process.prototype.setMicrophoneModifier = function (modifier) {
@@ -3057,7 +3655,7 @@ Process.prototype.doAsk = function (data) {
     if (!this.prompter) {
         activePrompter = detect(
             stage.children,
-            function (morph) {return morph instanceof StagePrompterMorph; }
+            morph => morph instanceof StagePrompterMorph
         );
         if (!activePrompter) {
             if (!isStage && !isHiddenSprite) {
@@ -3099,6 +3697,7 @@ Process.prototype.reportLastAnswer = function () {
 
 Process.prototype.reportURL = function (url) {
     var response;
+    this.checkURLAllowed(url);
     if (!this.httpRequest) {
         // use the location protocol unless the user specifies otherwise
         if (url.indexOf('//') < 0 || url.indexOf('//') > 8) {
@@ -3130,86 +3729,122 @@ Process.prototype.reportURL = function (url) {
     this.pushContext();
 };
 
+Process.prototype.checkURLAllowed = function (url) {
+    if ([ 'users', 'logout', 'projects', 'collections' ].some(
+        pathPart => {
+            // Check out whether we're targeting one of the remote domains
+            return Object.values(Cloud.prototype.knownDomains).filter(
+                each => each.includes('snap')
+            ).some(
+                domain => url.match(
+                    // Check only against the host -not the protocol, path or
+                    // port- of the domain
+                    new RegExp(`${(new URL(domain)).host}.*${pathPart}`, 'i'))
+            );
+        }
+    )) {
+        throw new Error('Request blocked');
+    }
+};
+
 // Process event messages primitives
 
-Process.prototype.doBroadcast = function (message) {
-    // messages are user-defined events, and by default global, same as in
-    // Scratch. An experimental feature, messages can be sent to a single
-    // sprite or to a list of sprites by using a 2-item list in the message
-    // slot, where the first slot is a message text, and the second slot
-    // its recipient(s), identified either by a single name or sprite, or by
-    // a list of names or sprites (can be a heterogeneous list).
-
+Process.prototype.doBroadcast = function (message, receivers) {
     var stage = this.homeContext.receiver.parentThatIsA(StageMorph),
+        target = this.inputOption(receivers.at(1) || ['all']),
         thisObj,
         msg = this.inputOption(message),
-        trg,
         rcvrs,
-        myself = this,
         procs = [];
-
     if (!this.canBroadcast) {
         return [];
     }
-    if (message instanceof List && (message.length() === 2)) {
-        thisObj = this.blockReceiver();
-        msg = message.at(1);
-        trg = message.at(2);
-        if (isSnapObject(trg)) {
-            rcvrs = [trg];
-        } else if (isString(trg)) {
-            // assume the string to be the name of a sprite or the stage
-            if (trg === stage.name) {
-                rcvrs = [stage];
-            } else {
-                rcvrs = [this.getOtherObject(trg, thisObj, stage)];
-            }
-        } else if (trg instanceof List) {
-            // assume all elements to be sprites or sprite names
-            rcvrs = trg.itemsArray().map(function (each) {
-                return myself.getOtherObject(each, thisObj, stage);
-            });
-        } else {
-            return; // abort
-        }
-    } else { // global
-        rcvrs = stage.children.concat(stage);
+
+    // remove all clones when the green flag event is broadcast to all
+    if (msg === '__shout__go__' && target === 'all') {
+        stage.removeAllClones();
     }
+
+    // determine the receivers
+    thisObj = this.blockReceiver();
+    if (target === 'all') {
+        rcvrs = stage.children.concat(stage);
+    } else if (isSnapObject(target)) {
+        rcvrs = [target];
+    } else if (isString(target)) {
+        // assume the string to be the name of a sprite or the stage
+        if (target === stage.name) {
+            rcvrs = [stage];
+        } else {
+            rcvrs = [this.getOtherObject(target, thisObj, stage)];
+        }
+    } else if (target instanceof List) {
+        // assume all elements to be sprites or sprite names
+        rcvrs = target.itemsArray().map(each =>
+            this.getOtherObject(each, thisObj, stage)
+        );
+    } else {
+        return; // abort
+    }
+
+    // transmit the message
     if (msg !== '') {
-        stage.lastMessage = message; // the actual data structure
-        rcvrs.forEach(function (morph) {
+        stage.lastMessage = message; // retained for backwards compatibility
+        rcvrs.forEach(morph => {
             if (isSnapObject(morph)) {
-                morph.allHatBlocksFor(msg).forEach(function (block) {
-                    procs.push(stage.threads.startProcess(
-                        block,
-                        morph,
-                        stage.isThreadSafe
-                    ));
+                morph.allHatBlocksFor(msg).forEach(block => {
+                    var varName, varFrame;
+                    if (block.selector === 'receiveMessage') {
+                        varName = block.inputs()[1].evaluate()[0];
+                        if (varName) {
+                            varFrame = new VariableFrame();
+                            varFrame.addVar(varName, message);
+                        }
+                        procs.push(stage.threads.startProcess(
+                            block,
+                            morph,
+                            stage.isThreadSafe,
+                            // commented out for now to enable tail recursion:
+                            // || // make "any msg" threadsafe
+                            // block.inputs()[0].evaluate() instanceof Array,
+                            null, // exportResult (bool)
+                            null, // callback
+                            null, // isClicked
+                            null, // rightAway
+                            null, // atomic
+                            varFrame
+                        ));
+                    } else {
+                        procs.push(stage.threads.startProcess(
+                            block,
+                            morph,
+                            stage.isThreadSafe
+                        ));
+                    }
                 });
             }
         });
-        (stage.messageCallbacks[''] || []).forEach(function (callback) {
-            callback(msg); // for "any" message, pass it along as argument
-        });
-        (stage.messageCallbacks[msg] || []).forEach(function (callback) {
-            callback(); // for a particular message
-        });
+        (stage.messageCallbacks[''] || []).forEach(callback =>
+            callback(msg) // for "any" message, pass it along as argument
+        );
+        (stage.messageCallbacks[msg] || []).forEach(callback =>
+            callback() // for a particular message
+        );
     }
     return procs;
 };
 
-Process.prototype.doBroadcastAndWait = function (message) {
+Process.prototype.doBroadcastAndWait = function (message, target) {
     if (!this.context.activeSends) {
-        this.context.activeSends = this.doBroadcast(message);
-        this.context.activeSends.forEach(function (proc) {
-        	// optimize for atomic sub-routines
-            proc.runStep();
-        });
-    }
-    this.context.activeSends = this.context.activeSends.filter(
-        function (proc) {
-            return proc.isRunning();
+        this.context.activeSends = this.doBroadcast(message, target);
+        if (this.isRunning()) {
+            this.context.activeSends.forEach(proc =>
+                proc.runStep()
+            );
         }
+    }
+    this.context.activeSends = this.context.activeSends.filter(proc =>
+        proc.isRunning()
     );
     if (this.context.activeSends.length === 0) {
         return null;
@@ -3244,7 +3879,15 @@ Process.prototype.assertType = function (thing, typeString) {
     if (typeString instanceof Array && contains(typeString, thingType)) {
         return true;
     }
-    throw new Error('expecting ' + typeString + ' but getting ' + thingType);
+    throw new Error(
+        localize('expecting a') + ' ' +
+        (typeString instanceof Array ?
+            typeString.reduce((a, b) => localize(a) + ' / ' + localize(b))
+            : localize(typeString)) +
+        ' ' +
+        localize('but getting a') + ' ' +
+        localize(thingType)
+    );
 };
 
 Process.prototype.assertAlive = function (thing) {
@@ -3319,44 +3962,201 @@ Process.prototype.reportTypeOf = function (thing) {
     return 'undefined';
 };
 
-// Process math primtives
+// Process math primtives - hyper-dyadic
+
+Process.prototype.hyperDyadic = function (baseOp, a, b) {
+    // enable dyadic operations to be performed on lists and tables
+    var len, i, result;
+    if (this.enableHyperOps) {
+        if (this.isMatrix(a)) {
+            if (this.isMatrix(b)) {
+                // zip both arguments ignoring out-of-bounds indices
+                a = a.itemsArray();
+                b = b.itemsArray();
+                len = Math.min(a.length, b.length);
+                result = new Array(len);
+                for (i = 0; i < len; i += 1) {
+                    result[i] = this.hyperDyadic(baseOp, a[i], b[i]);
+                }
+                return new List(result);
+            }
+            return a.map(each => this.hyperDyadic(baseOp, each, b));
+        }
+        if (this.isMatrix(b)) {
+            return b.map(each => this.hyperDyadic(baseOp, a, each));
+        }
+        return this.hyperZip(baseOp, a, b);
+    }
+    return baseOp(a, b);
+};
+
+Process.prototype.hyperZip = function (baseOp, a, b) {
+    // enable dyadic operations to be performed on lists and tables
+    var len, i, result;
+    if (a instanceof List) {
+        if (b instanceof List) {
+            // zip both arguments ignoring out-of-bounds indices
+            a = a.itemsArray();
+            b = b.itemsArray();
+            len = Math.min(a.length, b.length);
+            result = new Array(len);
+            for (i = 0; i < len; i += 1) {
+                result[i] = this.hyperZip(baseOp, a[i], b[i]);
+            }
+            return new List(result);
+        }
+        return a.map(each => this.hyperZip(baseOp, each, b));
+    }
+    if (b instanceof List) {
+        return b.map(each => this.hyperZip(baseOp, a, each));
+    }
+    return baseOp(a, b);
+};
+
+Process.prototype.isMatrix = function (data) {
+    return data instanceof List && data.at(1) instanceof List;
+};
+
+// Process math primtives - arithmetic
+
+Process.prototype.reportVariadicSum = function (numbers) {
+    this.assertType(numbers, 'list');
+    return this.reportListAggregation(numbers, 'reportSum');
+};
 
 Process.prototype.reportSum = function (a, b) {
+    return this.hyperDyadic(this.reportBasicSum, a, b);
+};
+
+Process.prototype.reportBasicSum = function (a, b) {
     return +a + (+b);
 };
 
 Process.prototype.reportDifference = function (a, b) {
+    return this.hyperDyadic(this.reportBasicDifference, a, b);
+};
+
+Process.prototype.reportBasicDifference = function (a, b) {
     return +a - +b;
 };
 
+Process.prototype.reportVariadicProduct = function (numbers) {
+    this.assertType(numbers, 'list');
+    return this.reportListAggregation(numbers, 'reportProduct');
+};
+
 Process.prototype.reportProduct = function (a, b) {
+    return this.hyperDyadic(this.reportBasicProduct, a, b);
+};
+
+Process.prototype.reportBasicProduct = function (a, b) {
     return +a * +b;
 };
 
 Process.prototype.reportQuotient = function (a, b) {
+    return this.hyperDyadic(this.reportBasicQuotient, a, b);
+};
+
+Process.prototype.reportBasicQuotient = function (a, b) {
     return +a / +b;
 };
 
 Process.prototype.reportPower = function (a, b) {
+    return this.hyperDyadic(this.reportBasicPower, a, b);
+};
+
+Process.prototype.reportBasicPower = function (a, b) {
     return Math.pow(+a, +b);
 };
 
-Process.prototype.reportModulus = function (a, b) {
-    var x = +a,
-        y = +b;
-    return ((x % y) + y) % y;
+Process.prototype.reportRandom = function (a, b) {
+    return this.hyperDyadic(this.reportBasicRandom, a, b);
 };
 
-Process.prototype.reportRandom = function (min, max) {
-    var floor = +min,
-        ceil = +max;
+Process.prototype.reportBasicRandom = function (min, max) {
+    var floor = Math.min(+min, +max),
+        ceil = Math.max(+min, +max);
     if ((floor % 1 !== 0) || (ceil % 1 !== 0)) {
         return Math.random() * (ceil - floor) + floor;
     }
     return Math.floor(Math.random() * (ceil - floor + 1)) + floor;
 };
 
+// Process math primtives - arithmetic hyperdyadic
+
+Process.prototype.reportModulus = function (a, b) {
+    return this.hyperDyadic(this.reportBasicModulus, a, b);
+};
+
+Process.prototype.reportBasicModulus = function (a, b) {
+    var x = +a,
+        y = +b;
+    return ((x % y) + y) % y;
+};
+
+Process.prototype.reportAtan2 = function (a, b) {
+    return this.hyperDyadic(this.reportBasicAtan2, a, b);
+};
+
+Process.prototype.reportBasicAtan2 = function (a, b) {
+    return degrees(Math.atan2(+a, +b));
+};
+
+Process.prototype.reportVariadicMin = function (numbers) {
+    this.assertType(numbers, 'list');
+    return this.reportListAggregation(numbers, 'reportMin');
+};
+
+Process.prototype.reportMin = function (a, b) {
+    return this.hyperDyadic(this.reportBasicMin, a, b);
+};
+
+Process.prototype.reportBasicMin = function (a, b) {
+    // return Math.min(+a, +b); // enhanced to also work with text
+    var x = +a,
+        y = +b;
+    if (isNaN(x) || isNaN(y)) {
+        x = a;
+        y = b;
+    }
+    return x < y ? x : y;
+};
+
+Process.prototype.reportVariadicMax = function (numbers) {
+    this.assertType(numbers, 'list');
+    return this.reportListAggregation(numbers, 'reportMax');
+};
+
+Process.prototype.reportMax = function (a, b) {
+    return this.hyperDyadic(this.reportBasicMax, a, b);
+};
+
+Process.prototype.reportBasicMax = function (a, b) {
+    // return Math.max(+a, +b); // enhanced to also work with text
+    var x = +a,
+        y = +b;
+    if (isNaN(x) || isNaN(y)) {
+        x = a;
+        y = b;
+    }
+    return x > y ? x : y;
+};
+
+// Process logic primitives - hyper-diadic / monadic where applicable
+
 Process.prototype.reportLessThan = function (a, b) {
+    return this.hyperDyadic(this.reportBasicLessThan, a, b);
+};
+
+Process.prototype.reportLessThanOrEquals = function (a, b) {
+    return this.hyperDyadic(
+        (a, b) => !this.reportBasicGreaterThan(a, b),
+        a,
+        b
+    );
+};
+
+Process.prototype.reportBasicLessThan = function (a, b) {
     var x = +a,
         y = +b;
     if (isNaN(x) || isNaN(y)) {
@@ -3366,11 +4166,19 @@ Process.prototype.reportLessThan = function (a, b) {
     return x < y;
 };
 
-Process.prototype.reportNot = function (bool) {
-    return !bool;
+Process.prototype.reportGreaterThan = function (a, b) {
+    return this.hyperDyadic(this.reportBasicGreaterThan, a, b);
 };
 
-Process.prototype.reportGreaterThan = function (a, b) {
+Process.prototype.reportGreaterThanOrEquals = function (a, b) {
+    return this.hyperDyadic(
+        (a, b) => !this.reportBasicLessThan(a, b),
+        a,
+        b
+    );
+};
+
+Process.prototype.reportBasicGreaterThan = function (a, b) {
     var x = +a,
         y = +b;
     if (isNaN(x) || isNaN(y)) {
@@ -3384,8 +4192,26 @@ Process.prototype.reportEquals = function (a, b) {
     return snapEquals(a, b);
 };
 
+Process.prototype.reportNotEquals = function (a, b) {
+    return !snapEquals(a, b);
+};
+
+Process.prototype.reportNot = function (bool) {
+    if (this.enableHyperOps) {
+        if (bool instanceof List) {
+            return bool.map(each => this.reportNot(each));
+        }
+    }
+    // this.assertType(bool, 'Boolean');
+    return !bool;
+};
+
 Process.prototype.reportIsIdentical = function (a, b) {
     var tag = 'idTag';
+    if (isString(a) && isString(b)) {
+        // compare texts case-sentitive
+        return a === b;
+    }
     if (this.isImmutable(a) || this.isImmutable(b)) {
         return snapEquals(a, b);
     }
@@ -3423,11 +4249,24 @@ Process.prototype.reportBoolean = function (bool) {
     return bool;
 };
 
+// Process hyper-monadic primitives
+
 Process.prototype.reportRound = function (n) {
+    if (this.enableHyperOps) {
+        if (n instanceof List) {
+            return n.map(each => this.reportRound(each));
+        }
+    }
     return Math.round(+n);
 };
 
 Process.prototype.reportMonadic = function (fname, n) {
+    if (this.enableHyperOps) {
+        if (n instanceof List) {
+            return n.map(each => this.reportMonadic(fname, each));
+        }
+    }
+
     var x = +n,
         result = 0;
 
@@ -3438,6 +4277,9 @@ Process.prototype.reportMonadic = function (fname, n) {
     // case '\u2212': // minus-sign
     case 'neg':
         result = n * -1;
+        break;
+    case 'sign':
+        result = Math.sign(x);
         break;
     case 'ceiling':
         result = Math.ceil(x);
@@ -3484,13 +4326,18 @@ Process.prototype.reportMonadic = function (fname, n) {
     case '2^':
         result = Math.pow(2, x);
         break;
+    case 'id':
+        return n;
     default:
         nop();
     }
     return result;
 };
 
+// Process - non hyper-monadic text primitives
+
 Process.prototype.reportTextFunction = function (fname, string) {
+    // currently in dev mode only, not hyper-monadic
     var x = (isNil(string) ? '' : string).toString(),
         result = '';
 
@@ -3530,21 +4377,41 @@ Process.prototype.reportJoin = function (a, b) {
 
 Process.prototype.reportJoinWords = function (aList) {
     if (aList instanceof List) {
+        if (this.isAST(aList)) {
+            return this.assemble(aList);
+        }
         return aList.asText();
     }
     return (aList || '').toString();
 };
 
-// Process string ops
+Process.prototype.isAST = function (aList) {
+    var first = aList.at(1);
+    if (first instanceof Context) {
+        return true;
+    }
+    if (first instanceof List) {
+        return first.at(1) instanceof Context;
+    }
+    return false;
+};
+
+// Process string ops - hyper-monadic/dyadic
 
 Process.prototype.reportLetter = function (idx, string) {
+    return this.hyperDyadic(
+        (ix, str) => this.reportBasicLetter(ix, str),
+        idx,
+        string
+    );
+};
+
+Process.prototype.reportBasicLetter = function (idx, string) {
     var str, i;
-    if (string instanceof List) { // catch a common user error
-        return '';
-    }
+
     str = isNil(string) ? '' : string.toString();
     if (this.inputOption(idx) === 'any') {
-        idx = this.reportRandom(1, str.length);
+        idx = this.reportBasicRandom(1, str.length);
     }
     if (this.inputOption(idx) === 'last') {
         idx = str.length;
@@ -3554,16 +4421,32 @@ Process.prototype.reportLetter = function (idx, string) {
 };
 
 Process.prototype.reportStringSize = function (data) {
+    if (this.enableHyperOps) {
+        if (data instanceof List) {
+            return data.map(each => this.reportStringSize(each));
+        }
+    }
     if (data instanceof List) { // catch a common user error
         return data.length();
     }
-
-    return isNil(data) ? 0 : data.toString().length;
+    return isNil(data) ? 0 : Array.from(data.toString()).length;
 };
 
 Process.prototype.reportUnicode = function (string) {
-    var str = isNil(string) ? '\u0000' : string.toString();
+    var str, unicodeList;
 
+    if (this.enableHyperOps) {
+        if (string instanceof List) {
+            return string.map(each => this.reportUnicode(each));
+        }
+        str = isNil(string) ? '\u0000' : string.toString();
+        unicodeList = Array.from(str);
+        if (unicodeList.length > 1) {
+            return this.reportUnicode(new List(unicodeList));
+        }
+    } else {
+        str = isNil(string) ? '\u0000' : string.toString();
+    }
     if (str.codePointAt) { // support for Unicode in newer browsers.
         return str.codePointAt(0) || 0;
     }
@@ -3571,6 +4454,12 @@ Process.prototype.reportUnicode = function (string) {
 };
 
 Process.prototype.reportUnicodeAsLetter = function (num) {
+    if (this.enableHyperOps) {
+        if (num instanceof List) {
+            return num.map(each => this.reportUnicodeAsLetter(each));
+        }
+    }
+
     var code = +(num || 0);
 
     if (String.fromCodePoint) { // support for Unicode in newer browsers.
@@ -3580,16 +4469,38 @@ Process.prototype.reportUnicodeAsLetter = function (num) {
 };
 
 Process.prototype.reportTextSplit = function (string, delimiter) {
+    if (this.inputOption(delimiter) === 'blocks') {
+        this.assertType(string, ['command', 'reporter', 'predicate']);
+        return string.components();
+    }
+    return this.hyperDyadic(
+        (str, delim) => this.reportBasicTextSplit(str, delim),
+        string,
+        delimiter
+    );
+};
+
+Process.prototype.reportBasicTextSplit = function (string, delimiter) {
     var types = ['text', 'number'],
         strType = this.reportTypeOf(string),
         delType = this.reportTypeOf(this.inputOption(delimiter)),
         str,
         del;
     if (!contains(types, strType)) {
-        throw new Error('expecting text instead of a ' + strType);
+        throw new Error(
+            localize('expecting a') + ' ' +
+            localize('text') + ' ' +
+            localize('but getting a') + ' ' +
+            localize(strType)
+        );
     }
     if (!contains(types, delType)) {
-        throw new Error('expecting a text delimiter instead of a ' + delType);
+        throw new Error(
+            localize('expecting a') + ' ' +
+            localize('text') + ' ' +
+            localize('but getting a') + ' ' +
+            localize(delType)
+        );
     }
     str = isNil(string) ? '' : string.toString();
     switch (this.inputOption(delimiter)) {
@@ -3609,9 +4520,9 @@ Process.prototype.reportTextSplit = function (string, delimiter) {
         str = str.trim();
         del = /\s+/;
         break;
+    case '':
     case 'letter':
-        del = '';
-        break;
+        return new List(Array.from(str));
     case 'csv':
         return this.parseCSV(string);
     case 'json':
@@ -3623,10 +4534,12 @@ Process.prototype.reportTextSplit = function (string, delimiter) {
         return this.parseCSVfields(string);
     */
     default:
-        del = isNil(delimiter) ? '' : delimiter.toString();
+        del = delimiter.toString();
     }
     return new List(str.split(del));
 };
+
+// Process - parsing primitives
 
 Process.prototype.parseCSV = function (text) {
     // try to address the kludge that Excel sometimes uses commas
@@ -3703,8 +4616,8 @@ Process.prototype.rawParseCSV = function (text, delim) {
     }
 
     // convert arrays to Snap! Lists
-    records = new List(records.map(
-        function (row) {return new List(row); })
+    records = new List(
+        records.map(row => new List(row))
     );
 
     // for backwards compatibility return the first row if it is the only one
@@ -3740,6 +4653,30 @@ Process.prototype.parseJSON = function (string) {
     return listify(JSON.parse(string));
 };
 
+// Process syntax analysis
+
+Process.prototype.assemble = function (blocks) {
+    var first;
+    if (!(blocks instanceof List)) {
+        return blocks;
+    }
+    first = blocks.at(1);
+    if (first instanceof Context) {
+        return first.copyWithInputs(
+            blocks.cdr().map(each => this.assemble(each))
+        );
+    }
+    if (blocks.isEmpty()) {
+        return blocks;
+    }
+    if (this.reportIsA(blocks.at(1), 'number')) {
+        return blocks.map(each => this.assemble(each));
+    }
+    return blocks.map(each => this.assemble(each)).itemsArray().reduce(
+        (a, b) => a.copyWithNext(b)
+    );
+};
+
 // Process debugging
 
 Process.prototype.alert = function (data) {
@@ -3748,7 +4685,7 @@ Process.prototype.alert = function (data) {
     if (this.homeContext.receiver) {
         world = this.homeContext.receiver.world();
         if (world.isDevMode) {
-            alert('Snap! ' + data.asArray());
+            alert('Snap! ' + data.itemsArray());
         }
     }
 };
@@ -3759,7 +4696,7 @@ Process.prototype.log = function (data) {
     if (this.homeContext.receiver) {
         world = this.homeContext.receiver.world();
         if (world.isDevMode) {
-            console.log('Snap! ' + data.asArray());
+            console.log('Snap! ' + data.itemsArray());
         }
     }
 };
@@ -3785,17 +4722,15 @@ Process.prototype.getOtherObject = function (name, thisObj, stageObj) {
         // find the corresponding sprite on the stage
         thatObj = detect(
             stage.children,
-            function (morph) {return morph.name === name; }
+            morph => morph.name === name
         );
         if (!thatObj) {
             // check if the sprite in question is currently being
             // dragged around
             thatObj = detect(
                 stage.world().hand.children,
-                function (morph) {
-                    return morph instanceof SpriteMorph
-                        && morph.name === name;
-                }
+                morph => morph instanceof SpriteMorph &&
+                    morph.name === name
             );
         }
     }
@@ -3832,7 +4767,7 @@ Process.prototype.setHeading = function (direction) {
 
     if (thisObj) {
         if (this.inputOption(direction) === 'random') {
-            direction = this.reportRandom(1, 36000) / 100;
+            direction = this.reportBasicRandom(1, 36000) / 100;
         }
 		thisObj.setHeading(direction);
     }
@@ -3848,7 +4783,7 @@ Process.prototype.doFaceTowards = function (name) {
         } else if (this.inputOption(name) === 'mouse-pointer') {
             thisObj.faceToXY(this.reportMouseX(), this.reportMouseY());
         } else if (this.inputOption(name) === 'random position') {
-        	thisObj.setHeading(this.reportRandom(1, 36000) / 100);
+        	thisObj.setHeading(this.reportBasicRandom(1, 36000) / 100);
         } else {
             if (name instanceof List) {
                 thisObj.faceToXY(
@@ -3882,8 +4817,8 @@ Process.prototype.doGotoObject = function (name) {
 	        stage = thisObj.parentThatIsA(StageMorph);
     	    if (stage) {
          		thisObj.setCenter(new Point(
-					this.reportRandom(stage.left(), stage.right()),
-                    this.reportRandom(stage.top(), stage.bottom())
+					this.reportBasicRandom(stage.left(), stage.right()),
+                    this.reportBasicRandom(stage.top(), stage.bottom())
                 ));
          	}
         } else {
@@ -3919,51 +4854,149 @@ Process.prototype.goToLayer = function (name) {
     }
 };
 
+// Process scene primitives
+
+Process.prototype.doSwitchToScene = function (id, transmission) {
+    var rcvr = this.blockReceiver(),
+        idx = 0,
+        message = this.inputOption(transmission.at(1)),
+        ide, scenes, num, scene;
+    this.assertAlive(rcvr);
+    this.assertType(message, ['text', 'number', 'Boolean', 'list']);
+    if (message instanceof List) {
+        // make sure only atomic leafs are inside the list
+        // don't actually encode the list as json, though
+        if (message.canBeJSON()) {
+            message = message.deepMap(leaf => leaf); // deep copy the list
+        } else {
+            throw new Error(localize(
+                'cannot send media,\nsprites or procedures\nto another scene'
+            ));
+        }
+    }
+    if (this.readyToTerminate) {
+        // let the user press "stop" or "esc",
+        // prevent "when this scene starts" hat blocks from directly
+        // switching to another
+        return;
+    }
+    ide = rcvr.parentThatIsA(IDE_Morph);
+    scenes = ide.scenes;
+
+    if (id instanceof Array) { // special named indices
+        switch (this.inputOption(id)) {
+        case 'next':
+            idx = scenes.indexOf(ide.scene) + 1;
+            if (idx > scenes.length()) {
+                idx = 1;
+            }
+            break;
+        case 'previous':
+            idx = scenes.indexOf(ide.scene) - 1;
+            if (idx < 1) {
+                idx = scenes.length();
+            }
+            break;
+        /*
+        case 'last':
+            idx = scenes.length();
+            break;
+        */
+        case 'random':
+            idx = this.reportBasicRandom(1, scenes.length());
+            break;
+        }
+        this.stop();
+        // ide.onNextStep = () => // slow down scene switching, disabled for now
+        ide.switchToScene(scenes.at(idx), null, message);
+        return;
+    }
+
+    scene = detect(scenes.itemsArray(), scn => scn.name === id);
+    if (scene === null) {
+        num = parseFloat(id);
+        if (isNaN(num)) {
+            return;
+        }
+        scene = scenes.at(num);
+    }
+
+    this.stop();
+    ide.switchToScene(scene, null, message);
+};
+
 // Process color primitives
 
-Process.prototype.setHSVA = function (name, num) {
-    var options = ['hue', 'saturation', 'brightness', 'transparency'];
-    this.blockReceiver().setColorComponentHSVA(
-        options.indexOf(this.inputOption(name)),
+Process.prototype.setColorDimension = function (name, num) {
+    var options = ['hue', 'saturation', 'brightness', 'transparency'],
+        choice = this.inputOption(name);
+    if (choice === 'r-g-b(-a)') {
+        this.blockReceiver().setColorRGBA(num);
+        return;
+    }
+    this.blockReceiver().setColorDimension(
+        options.indexOf(choice),
         +num
     );
 };
 
-Process.prototype.changeHSVA = function (name, num) {
-    var options = ['hue', 'saturation', 'brightness', 'transparency'];
-    this.blockReceiver().changeColorComponentHSVA(
-        options.indexOf(this.inputOption(name)),
+Process.prototype.changeColorDimension = function (name, num) {
+    var options = ['hue', 'saturation', 'brightness', 'transparency'],
+        choice = this.inputOption(name);
+    if (choice === 'r-g-b(-a)') {
+        this.blockReceiver().changeColorRGBA(num);
+        return;
+    }
+    this.blockReceiver().changeColorDimension(
+        options.indexOf(choice),
         +num
     );
 };
 
-Process.prototype.setPenHSVA = Process.prototype.setHSVA;
-Process.prototype.changePenHSVA = Process.prototype.changeHSVA;
-Process.prototype.setBackgroundHSVA = Process.prototype.setHSVA;
-Process.prototype.changeBackgroundHSVA = Process.prototype.changeHSVA;
+Process.prototype.setPenColorDimension =
+    Process.prototype.setColorDimension;
 
-// Process pasting primitives
+Process.prototype.changePenColorDimension =
+    Process.prototype.changeColorDimension;
 
-Process.prototype.doPasteOn = function (name, thisObj, stage) {
+Process.prototype.setBackgroundColorDimension =
+    Process.prototype.setColorDimension;
+
+Process.prototype.changeBackgroundColorDimension =
+    Process.prototype.changeColorDimension;
+
+// Process cutting & pasting primitives
+
+Process.prototype.doPasteOn = function (name) {
+    this.blitOn(name, 'source-atop');
+};
+
+Process.prototype.doCutFrom = function (name) {
+    this.blitOn(name, 'destination-out');
+};
+
+Process.prototype.blitOn = function (name, mask, thisObj, stage) {
     // allow for lists of sprites and also check for temparary clones,
     // as in Scratch 2.0,
-    var myself = this,
-        those;
+    var those;
     thisObj = thisObj || this.blockReceiver();
     stage = stage || thisObj.parentThatIsA(StageMorph);
     if (stage.name === name) {
         name = stage;
     }
     if (isSnapObject(name)) {
-        return thisObj.pasteOn(name);
+        return thisObj.blitOn(name, mask);
     }
     if (name instanceof List) { // assume all elements to be sprites
         those = name.itemsArray();
     } else {
         those = this.getObjectsNamed(name, thisObj, stage); // clones
     }
-    those.forEach(function (each) {
-        myself.doPasteOn(each, thisObj, stage);
+    those.forEach(each => {
+        // only draw on same-named clones that don't dynamically the costume
+        if (!each.inheritsAttribute('costume #')) {
+            this.blitOn(each, mask, thisObj, stage);
+        }
     });
 };
 
@@ -4017,8 +5050,7 @@ Process.prototype.objectTouchingObject = function (thisObj, name) {
     // helper function for reportTouchingObject()
     // also check for temparary clones, as in Scratch 2.0,
     // and for any parts (subsprites)
-    var myself = this,
-        those,
+    var those,
         stage,
         box,
         mouse;
@@ -4053,8 +5085,7 @@ Process.prototype.objectTouchingObject = function (thisObj, name) {
             } else {
                 those = this.getObjectsNamed(name, thisObj, stage); // clones
             }
-            if (those.some(function (any) {
-                    return any.isVisible && thisObj.isTouching(any);
+            if (those.some(any => any.isVisible && thisObj.isTouching(any)
                     // check collision with any part, performance issue
                     // commented out for now
                 /*
@@ -4062,15 +5093,13 @@ Process.prototype.objectTouchingObject = function (thisObj, name) {
                         return part.isVisible && thisObj.isTouching(part);
                     })
                 */
-                })) {
+                )) {
                 return true;
             }
         }
     }
-    return thisObj.parts.some(
-        function (any) {
-            return myself.objectTouchingObject(any, name);
-        }
+    return thisObj.parts.some(any =>
+        this.objectTouchingObject(any, name)
     );
 };
 
@@ -4089,9 +5118,9 @@ Process.prototype.reportAspect = function (aspect, location) {
     // ----------------
     // left input (aspect):
     //
-    //      'hue'           - hsv HUE on a scale of 0 - 100
-    //      'saturation'    - hsv SATURATION on a scale of 0 - 100
-    //      'brightness'    - hsv VALUE on a scale of 0 - 100
+    //      'hue'           - hsl HUE on a scale of 0 - 100
+    //      'saturation'    - hsl SATURATION on a scale of 0 - 100
+    //      'brightness'    - hsl BRIGHTNESS on a scale of 0 - 100
     //      'transparency'  - rgba ALPHA on a reversed (!) scale of 0 - 100
     //      'r-g-b-a'       - list of rgba values on a scale of 0 - 255 each
     //      'sprites'       - a list of sprites at the location, empty if none
@@ -4113,6 +5142,12 @@ Process.prototype.reportAspect = function (aspect, location) {
     // relevant for what gets reported. Sprites can only sense colors in layers
     // below themselves, not their own color and not colors in sprites above
     // their own layer.
+
+    if (this.enableHyperOps) {
+        if (location instanceof List && !this.isCoordinate(location)) {
+            return location.map(each => this.reportAspect(aspect, each));
+        }
+    }
 
     var choice = this.inputOption(aspect),
         target = this.inputOption(location),
@@ -4178,7 +5213,7 @@ Process.prototype.reportAspect = function (aspect, location) {
     if (idx === 3) {
         return (1 - clr.a) * 100;
     }
-    return clr.hsv()[idx] * 100;
+    return clr[SpriteMorph.prototype.penColorModel]()[idx] * 100;
 };
 
 Process.prototype.colorAtSprite = function (sprite) {
@@ -4191,7 +5226,7 @@ Process.prototype.colorAtSprite = function (sprite) {
         child,
         i;
 
-    if (!stage) {return new Color(); }
+    if (!stage) {return BLACK; }
     for (i = stage.children.length; i > 0; i -= 1) {
         child = stage.children[i - 1];
         if ((child !== sprite) &&
@@ -4205,7 +5240,7 @@ Process.prototype.colorAtSprite = function (sprite) {
     if (stage.bounds.containsPoint(point)) {
         return stage.getPixelColor(point);
     }
-    return new Color();
+    return BLACK;
 };
 
 Process.prototype.colorBelowSprite = function (sprite) {
@@ -4221,7 +5256,7 @@ Process.prototype.colorBelowSprite = function (sprite) {
         child,
         i;
 
-    if (!stage) {return new Color(); }
+    if (!stage) {return BLACK; }
     for (i = 0; i < stage.children.length; i += 1) {
         if (!found) {
             child = stage.children[i];
@@ -4238,7 +5273,7 @@ Process.prototype.colorBelowSprite = function (sprite) {
     if (below.bounds.containsPoint(point)) {
         return below.getPixelColor(point);
     }
-    return new Color();
+    return BLACK;
 };
 
 Process.prototype.spritesAtPoint = function (point, stage) {
@@ -4247,24 +5282,40 @@ Process.prototype.spritesAtPoint = function (point, stage) {
     // answer a list of sprites, if any, at the given point
     // ordered by their layer, i.e. top-layer is last in the list
     return new List(
-        stage.children.filter(function (morph) {
-            return morph instanceof SpriteMorph &&
+        stage.children.filter(morph =>
+            morph instanceof SpriteMorph &&
                 morph.isVisible &&
-                morph.bounds.containsPoint(point) &&
-                !morph.isTransparentAt(point);
-        })
+                    morph.bounds.containsPoint(point) &&
+                        !morph.isTransparentAt(point)
+        )
     );
 };
 
 Process.prototype.reportRelationTo = function (relation, name) {
+    if (this.enableHyperOps) {
+        if (name instanceof List && !this.isCoordinate(name)) {
+            return name.map(each => this.reportRelationTo(relation, each));
+        }
+    }
+
 	var rel = this.inputOption(relation);
  	if (rel === 'distance') {
   		return this.reportDistanceTo(name);
   	}
+    if (rel === 'ray length') {
+    	return this.reportRayLengthTo(name);
+    }
     if (rel === 'direction') {
     	return this.reportDirectionTo(name);
     }
     return 0;
+};
+
+Process.prototype.isCoordinate = function (data) {
+    return data instanceof List &&
+        (data.length() === 2) &&
+            this.reportTypeOf(data.at(1)) === 'number' &&
+                this.reportTypeOf(data.at(2)) === 'number';
 };
 
 Process.prototype.reportDistanceTo = function (name) {
@@ -4281,7 +5332,7 @@ Process.prototype.reportDistanceTo = function (name) {
             point = thisObj.world().hand.position();
         } else if (this.inputOption(name) === 'center') {
             return new Point(thisObj.xPosition(), thisObj.yPosition())
-                .distanceTo(new Point(0, 0));
+                .distanceTo(ZERO);
         } else if (name instanceof List) {
             return new Point(thisObj.xPosition(), thisObj.yPosition())
                 .distanceTo(new Point(name.at(1), name.at(2)));
@@ -4294,6 +5345,178 @@ Process.prototype.reportDistanceTo = function (name) {
         return rc.distanceTo(point) / stage.scale;
     }
     return 0;
+};
+
+Process.prototype.reportRayLengthTo = function (name) {
+    // raycasting edge detection - answer the distance between the asking
+    // sprite's rotation center to the target sprite's outer edge (the first
+    // opaque pixel) in the asking sprite's current direction
+    var thisObj = this.blockReceiver(),
+        thatObj,
+        stage,
+        rc,
+        targetBounds,
+        intersections = [],
+        dir,
+        a, b, x, y,
+        top, bottom, left, right,
+        circa, hSect, vSect,
+        point, hit,
+        temp,
+        width, imageData;
+
+    circa = (num) => Math.round(num * 10000000) / 10000000; // good enough
+
+    hSect = (yLevel) => {
+        var theta = radians(dir);
+        b = rc.y - yLevel;
+        a = b * Math.tan(theta);
+        x = rc.x + a;
+        if (
+            (circa(x) === circa(rc.x) &&
+                ((dir === 180 && rc.y < yLevel) ||
+                dir === 0 && rc.y > yLevel)
+            ) ||
+            (x > rc.x && dir >= 0 && dir < 180) ||
+            (circa(x) < circa(rc.x) &&
+                dir >= 180 && dir < 360)
+        ) {
+            if (x >= left && x <= right) {
+                intersections.push(new Point(x, yLevel));
+            }
+        }
+    };
+
+    vSect = (xLevel) => {
+        var theta = radians(360 - dir - 90);
+        b = rc.x - xLevel;
+        a = b * Math.tan(theta);
+        y = rc.y + a;
+        if (
+            (circa(y) === circa(rc.y) &&
+                ((dir === 90 && rc.x < xLevel) ||
+                dir === 270 && rc.x > xLevel)
+            ) ||
+            (y > rc.y && dir >= 90 && dir < 270) ||
+            (y < rc.y && (dir >= 270 || dir < 90))
+        ) {
+            if (y >= top && y <= bottom) {
+                intersections.push(new Point(xLevel, y));
+            }
+        }
+    };
+
+    if (!thisObj) {return -1; }
+    rc = thisObj.rotationCenter();
+    point = rc;
+    stage = thisObj.parentThatIsA(StageMorph);
+    thatObj = this.getOtherObject(name, thisObj, stage);
+    if (!(thatObj instanceof SpriteMorph)) {return -1; }
+
+    // determine intersections with the target's bounding box
+    dir = thisObj.heading;
+    targetBounds = thatObj.bounds;
+    top = targetBounds.top();
+    bottom = targetBounds.bottom();
+    left = targetBounds.left();
+    right = targetBounds.right();
+
+    // test if already inside the target
+    if (targetBounds.containsPoint(rc)) {
+        intersections.push(rc);
+        hSect(top);
+        hSect(bottom);
+        vSect(left);
+        vSect(right);
+        if (intersections.length < 2) {
+            return -1;
+        }
+    } else {
+        hSect(top);
+        hSect(bottom);
+        vSect(left);
+        vSect(right);
+        if (intersections.length < 2) {
+            return -1;
+        }
+        // sort
+        if (dir !== 90) {
+            if (Math.sign(rc.x - intersections[0].x) !==
+                Math.sign(intersections[0].x - intersections[1].x) ||
+                Math.sign(rc.y - intersections[0].y) !==
+                Math.sign(intersections[0].y - intersections[1].y)
+            ) {
+                temp = intersections[0];
+                intersections[0] = intersections[1];
+                intersections[1] = temp;
+            }
+        }
+    }
+
+    // for debugging:
+    /*
+    return new List(intersections)
+        .map(point => thisObj.snapPoint(point))
+        .map(point => new List([point.x, point.y]));
+    */
+
+    // convert intersections to local bitmap coordinates of the target
+    intersections = intersections.map(point =>
+        point.subtract(targetBounds.origin).floorDivideBy(stage.scale)
+    );
+
+    // get image data
+    width = Math.floor(targetBounds.width() / stage.scale);
+    imageData = thatObj.getImageData();
+
+    // scan the ray along the coordinates of a Bresenham line
+    // for the first opaque pixel
+    function alphaAt(imageData, width, x, y) {
+        var idx = y * width + x;
+        return imageData[idx] && 0x000000FF; // alpha
+    }
+
+    function isOpaque(x, y) {
+        return alphaAt(imageData, width, x, y) > 0;
+    }
+
+    function scan(testFunc, x0, y0, x1, y1) {
+        // Bresenham's algorithm
+        var dx = Math.abs(x1 - x0),
+            sx = x0 < x1 ? 1 : -1,
+            dy = -Math.abs(y1 - y0),
+            sy = y0 < y1 ? 1 : -1,
+            err = dx + dy,
+            e2;
+
+        while (true) {
+            if (testFunc(x0, y0)) {
+                return new Point(x0 * stage.scale, y0 * stage.scale);
+            }
+            if (x0 === x1 && y0 === y1) {
+                return -1; // not found
+            }
+            e2 = 2 * err;
+            if (e2 > dy) {
+                err += dy;
+                x0 += sx;
+            }
+            if (e2 < dx) {
+                err += dx;
+                y0 += sy;
+            }
+        }
+    }
+
+    hit = scan(
+        isOpaque,
+        intersections[0].x,
+        intersections[0].y,
+        intersections[1].x,
+        intersections[1].y
+    );
+    if (hit === -1) {return hit; }
+    return rc.distanceTo(hit.add(targetBounds.origin)) / stage.scale;
 };
 
 Process.prototype.reportDirectionTo = function (name) {
@@ -4325,7 +5548,59 @@ Process.prototype.reportDirectionTo = function (name) {
     return 0;
 };
 
+Process.prototype.reportBlockAttribute = function (attribute, block) {
+    // hyper-dyadic
+    // note: attributes in the left slot
+    // can only be queried via the dropdown menu and are, therefore, not
+    // reachable as dyadic inputs
+    return this.hyperDyadic(
+        (att, obj) => this.reportBasicBlockAttribute(att, obj),
+        attribute,
+        block
+    );
+};
+
+Process.prototype.reportBasicBlockAttribute = function (attribute, block) {
+    var choice = this.inputOption(attribute),
+        expr;
+    this.assertType(block, ['command', 'reporter', 'predicate']);
+    expr = block.expression;
+    switch (choice) {
+    case 'definition':
+        if (expr.isCustomBlock) {
+            if (expr.isGlobal) {
+                return expr.definition.body || new Context();
+            }
+            return this.blockReceiver().getMethod(expr.semanticSpec).body ||
+                new Context();
+        }
+        return new Context();
+    case 'category':
+        return expr ?
+            SpriteMorph.prototype.allCategories().indexOf(expr.category) + 1
+                : 0;
+    case 'custom?':
+        return expr ? !!expr.isCustomBlock : false;
+    case 'global?':
+        return (expr && expr.isCustomBlock) ? !!expr.isGlobal : true;
+    }
+    return '';
+};
+
 Process.prototype.reportAttributeOf = function (attribute, name) {
+    // hyper-dyadic
+    // note: specifying strings in the left input only accesses
+    // sprite-local variables. Attributes such as "width", "direction" etc.
+    // can only be queried via the dropdown menu and are, therefore, not
+    // reachable as dyadic inputs
+    return this.hyperDyadic(
+        (att, obj) => this.reportBasicAttributeOf(att, obj),
+        attribute,
+        name
+    );
+};
+
+Process.prototype.reportBasicAttributeOf = function (attribute, name) {
     var thisObj = this.blockReceiver(),
         thatObj,
         stage;
@@ -4405,7 +5680,6 @@ Process.prototype.reportGet = function (query) {
     // answer a reference to a first-class member
     // or a list of first-class members
     var thisObj = this.blockReceiver(),
-        neighborhood,
         stage,
         objName;
 
@@ -4416,14 +5690,13 @@ Process.prototype.reportGet = function (query) {
         case 'other sprites':
             stage = thisObj.parentThatIsA(StageMorph);
             return new List(
-                stage.children.filter(function (each) {
-                    return each instanceof SpriteMorph &&
-                        each !== thisObj;
-                })
+                stage.children.filter(each =>
+                    each instanceof SpriteMorph &&
+                        each !== thisObj
+                )
             );
         case 'parts': // shallow copy to disable side-effects
-            return new List((thisObj.parts || [])
-                .map(function (each) {return each; }));
+            return new List((thisObj.parts || []).map(each => each));
         case 'anchor':
             return thisObj.anchor || '';
         case 'parent':
@@ -4436,28 +5709,34 @@ Process.prototype.reportGet = function (query) {
             stage = thisObj.parentThatIsA(StageMorph);
             objName = thisObj.name || thisObj.cloneOriginName;
             return new List(
-                stage.children.filter(function (each) {
-                    return each.isTemporary &&
+                stage.children.filter(each =>
+                    each.isTemporary &&
                         (each !== thisObj) &&
-                        (each.cloneOriginName === objName);
-                })
+                            (each.cloneOriginName === objName)
+                )
             );
         case 'other clones':
             return thisObj.isTemporary ?
                     this.reportGet(['clones']) : new List();
         case 'neighbors':
+            // old rectangular, bounding-box-based algorithm
+            // deprecated in favor of a circular perimeter based newer one
+            /*
             stage = thisObj.parentThatIsA(StageMorph);
             neighborhood = thisObj.bounds.expandBy(new Point(
                 thisObj.width(),
                 thisObj.height()
             ));
             return new List(
-                stage.children.filter(function (each) {
-                    return each instanceof SpriteMorph &&
+                stage.children.filter(each =>
+                    each instanceof SpriteMorph &&
+                        each.isVisible &&
                         (each !== thisObj) &&
-                        each.bounds.intersects(neighborhood);
-                })
+                        each.bounds.intersects(neighborhood)
+                )
             );
+            */
+            return thisObj.neighbors();
         case 'dangling?':
             return !thisObj.rotatesWithAnchor;
         case 'draggable?':
@@ -4484,6 +5763,40 @@ Process.prototype.reportGet = function (query) {
             return thisObj.name;
         case 'stage':
             return thisObj.parentThatIsA(StageMorph);
+        case 'scripts':
+            return new List(
+                thisObj.scripts.children.filter(
+                    each => each instanceof BlockMorph
+                ).map(
+                    each => each.fullCopy().reify()
+                )
+            );
+        case 'blocks': // palette unoordered without inherited methods
+            return new List(
+                thisObj.parentThatIsA(StageMorph).globalBlocks.concat(
+                    thisObj.allBlocks(true)
+                ).filter(
+                    def => !def.isHelper
+                ).map(
+                    def => def.blockInstance().reify()
+                ).concat(
+                    SpriteMorph.prototype.categories.reduce(
+                        (blocks, category) => blocks.concat(
+                            thisObj.getPrimitiveTemplates(
+                                category
+                            ).filter(
+                                each => each instanceof BlockMorph &&
+                                    !(each instanceof HatBlockMorph)
+                            ).map(block => {
+                                let instance = block.fullCopy();
+                                instance.isTemplate = false;
+                                return instance.reify();
+                            })
+                        ),
+                        []
+                    )
+                )
+            );
         case 'costume':
             return thisObj.costume;
         case 'costumes':
@@ -4508,6 +5821,13 @@ Process.prototype.reportGet = function (query) {
 };
 
 Process.prototype.reportObject = function (name) {
+    // hyper-monadic
+    if (this.enableHyperOps) {
+        if (name instanceof List) {
+            return name.map(each => this.reportObject(each));
+        }
+    }
+
     var thisObj = this.blockReceiver(),
         thatObj,
         stage;
@@ -4528,7 +5848,7 @@ Process.prototype.reportObject = function (name) {
 };
 
 Process.prototype.doSet = function (attribute, value) {
-    // experimental, manipulate sprites' attributes
+    // manipulate sprites' attributes
     var name, rcvr, ide;
     rcvr = this.blockReceiver();
     this.assertAlive(rcvr);
@@ -4545,6 +5865,7 @@ Process.prototype.doSet = function (attribute, value) {
     }
     switch (name) {
     case 'anchor':
+    case 'my anchor':
         this.assertType(rcvr, 'sprite');
         if (value instanceof SpriteMorph) {
             // avoid circularity here, because the GUI already checks for
@@ -4560,11 +5881,13 @@ Process.prototype.doSet = function (attribute, value) {
         }
         break;
     case 'parent':
+    case 'my parent':
         this.assertType(rcvr, 'sprite');
         value = value instanceof SpriteMorph ? value : null;
         rcvr.setExemplar(value, true); // throw an error in case of circularity
         break;
     case 'temporary?':
+    case 'my temporary?':
         this.assertType(rcvr, 'sprite');
         this.assertType(value, 'Boolean');
         if (value) {
@@ -4574,6 +5897,7 @@ Process.prototype.doSet = function (attribute, value) {
         }
         break;
     case 'name':
+    case 'my name':
         this.assertType(rcvr, ['sprite', 'stage']);
         this.assertType(value, ['text', 'number']);
         ide = rcvr.parentThatIsA(IDE_Morph);
@@ -4587,19 +5911,21 @@ Process.prototype.doSet = function (attribute, value) {
         }
         break;
     case 'dangling?':
+    case 'my dangling?':
         this.assertType(rcvr, 'sprite');
         this.assertType(value, 'Boolean');
         rcvr.rotatesWithAnchor = !value;
         rcvr.version = Date.now();
         break;
     case 'draggable?':
+    case 'my draggable?':
         this.assertType(rcvr, 'sprite');
         this.assertType(value, 'Boolean');
         rcvr.isDraggable = value;
         // update padlock symbol in the IDE:
         ide = rcvr.parentThatIsA(IDE_Morph);
         if (ide) {
-            ide.spriteBar.children.forEach(function (each) {
+            ide.spriteBar.children.forEach(each => {
                 if (each.refresh) {
                     each.refresh();
                 }
@@ -4608,20 +5934,20 @@ Process.prototype.doSet = function (attribute, value) {
         rcvr.version = Date.now();
         break;
     case 'rotation style':
+    case 'my rotation style':
         this.assertType(rcvr, 'sprite');
         this.assertType(+value, 'number');
         if (!contains([0, 1, 2], +value)) {
             return; // maybe throw an error msg
         }
+        rcvr.changed();
         rcvr.rotationStyle = +value;
-        // redraw sprite:
-        rcvr.changed();
-        rcvr.drawNew();
-        rcvr.changed();
+        rcvr.fixLayout();
+        rcvr.rerender();
         // update padlock symbol in the IDE:
         ide = rcvr.parentThatIsA(IDE_Morph);
         if (ide) {
-            ide.spriteBar.children.forEach(function (each) {
+            ide.spriteBar.children.forEach(each => {
                 if (each.refresh) {
                     each.refresh();
                 }
@@ -4630,11 +5956,13 @@ Process.prototype.doSet = function (attribute, value) {
         rcvr.version = Date.now();
         break;
     case 'rotation x':
+    case 'my rotation x':
         this.assertType(rcvr, 'sprite');
         this.assertType(value, 'number');
         rcvr.setRotationX(value);
         break;
     case 'rotation y':
+    case 'my rotation y':
         this.assertType(rcvr, 'sprite');
         this.assertType(value, 'number');
         rcvr.setRotationY(value);
@@ -4652,49 +5980,46 @@ Process.prototype.doSet = function (attribute, value) {
 Process.prototype.reportContextFor = function (context, otherObj) {
     // Private - return a copy of the context
     // and bind it to another receiver
-    var result = copy(context);
+    var result = copy(context),
+        receiverVars,
+        rootVars;
+
     result.receiver = otherObj;
-    if (result.outerContext) {
-        result.outerContext = copy(result.outerContext);
-        result.outerContext.variables = copy(result.outerContext.variables);
-        result.outerContext.receiver = otherObj;
-        if (result.outerContext.variables.parentFrame) {
-            result.outerContext.variables.parentFrame =
-                copy(result.outerContext.variables.parentFrame);
-            result.outerContext.variables.parentFrame.parentFrame =
-                otherObj.variables;
-        } else {
-            result.outerContext.variables.parentFrame = otherObj.variables;
-        }
+    if (!result.outerContext) {
+        result.outerContext = new Context();
+        result.variables.parentFrame = result.outerContext.variables;
+    }
+    result.outerContext = copy(result.outerContext);
+    result.outerContext.variables = copy(result.outerContext.variables);
+    result.outerContext.receiver = otherObj;
+    if (result.outerContext.variables.parentFrame) {
+        rootVars = result.outerContext.variables.parentFrame;
+        receiverVars = copy(otherObj.variables);
+        receiverVars.parentFrame = rootVars;
+        result.outerContext.variables.parentFrame = receiverVars;
+    } else {
+        result.outerContext.variables.parentFrame = otherObj.variables;
     }
     return result;
 };
 
 Process.prototype.reportMouseX = function () {
-    var stage, world;
+    var world;
     if (this.homeContext.receiver) {
-        stage = this.homeContext.receiver.parentThatIsA(StageMorph);
-        if (stage) {
-            world = stage.world();
-            if (world) {
-                return (world.hand.position().x - stage.center().x)
-                    / stage.scale;
-            }
+        world = this.homeContext.receiver.world();
+        if (world) {
+            return this.homeContext.receiver.snapPoint(world.hand.position()).x;
         }
     }
     return 0;
 };
 
 Process.prototype.reportMouseY = function () {
-    var stage, world;
+    var world;
     if (this.homeContext.receiver) {
-        stage = this.homeContext.receiver.parentThatIsA(StageMorph);
-        if (stage) {
-            world = stage.world();
-            if (world) {
-                return (stage.center().y - world.hand.position().y)
-                    / stage.scale;
-            }
+        world = this.homeContext.receiver.world();
+        if (world) {
+            return this.homeContext.receiver.snapPoint(world.hand.position()).y;
         }
     }
     return 0;
@@ -4712,12 +6037,18 @@ Process.prototype.reportMouseDown = function () {
 };
 
 Process.prototype.reportKeyPressed = function (keyString) {
+    // hyper-monadic
     var stage;
     if (this.homeContext.receiver) {
         stage = this.homeContext.receiver.parentThatIsA(StageMorph);
         if (stage) {
             if (this.inputOption(keyString) === 'any key') {
                 return Object.keys(stage.keysPressed).length > 0;
+            }
+            if (keyString instanceof List && this.enableHyperOps) {
+                return keyString.map(
+                    each => stage.keysPressed[each] !== undefined
+                );
             }
             return stage.keysPressed[keyString] !== undefined;
         }
@@ -4787,9 +6118,10 @@ Process.prototype.doSetVideoTransparency = function(factor) {
 };
 
 Process.prototype.reportVideo = function(attribute, name) {
+    // hyper-monadic
     var thisObj = this.blockReceiver(),
         stage = thisObj.parentThatIsA(StageMorph),
-        thatObj = this.getOtherObject(name, thisObj, stage);
+        thatObj;
 
     if (!stage.projectionSource || !stage.projectionSource.stream) {
         // wait until video is turned on
@@ -4802,6 +6134,12 @@ Process.prototype.reportVideo = function(attribute, name) {
         return;
     }
 
+    if (this.enableHyperOps) {
+        if (name instanceof List) {
+            return name.map(each => this.reportVideo(attribute, each));
+        }
+    }
+    thatObj = this.getOtherObject(name, thisObj, stage);
     switch (this.inputOption(attribute)) {
     case 'motion':
         if (thatObj instanceof SpriteMorph) {
@@ -4855,7 +6193,7 @@ Process.prototype.doMapCodeOrHeader = function (aContext, anOption, aString) {
         return this.doMapHeader(aContext, aString);
     }
     throw new Error(
-        ' \'' + anOption + '\'\nis not a valid option'
+        ' \'' + anOption + '\'\n' + localize('is not a valid option')
     );
 };
 
@@ -4892,7 +6230,7 @@ Process.prototype.doMapValueCode = function (type, aString) {
         break;
     default:
         throw new Error(
-            localize('unsupported data type') + ' ' + tp
+            localize('unsupported data type') + ': "' + tp + '"'
         );
     }
 
@@ -5034,6 +6372,12 @@ Process.prototype.doSetInstrument = function (num) {
 // Process image processing primitives
 
 Process.prototype.reportGetImageAttribute = function (choice, name) {
+    if (this.enableHyperOps) {
+        if (name instanceof List) {
+            return name.map(each => this.reportGetImageAttribute(choice, each));
+        }
+    }
+
     var cst = this.costumeNamed(name) || new Costume(),
         option = this.inputOption(choice);
 
@@ -5084,7 +6428,7 @@ Process.prototype.costumeNamed = function (name) {
     }
     return detect(
         this.blockReceiver().costumes.asArray(),
-        function (c) {return c.name === name.toString(); }
+        c => c.name === name.toString()
     );
 };
 
@@ -5105,7 +6449,9 @@ Process.prototype.reportNewCostume = function (pixels, width, height, name) {
     width = Math.abs(Math.floor(+width));
     height = Math.abs(Math.floor(+height));
     if (width <= 0 || height <= 0) {
-        return new Costume();
+        throw new Error(
+            'cannot handle zero width or height'
+        );
     }
     if (!isFinite(width * height) || isNaN(width * height)) {
        throw new Error(
@@ -5115,13 +6461,14 @@ Process.prototype.reportNewCostume = function (pixels, width, height, name) {
 
     canvas = newCanvas(new Point(width, height), true);
     ctx = canvas.getContext('2d');
-    src = pixels.asArray();
+    src = pixels.itemsArray();
     dta = ctx.createImageData(width, height);
     for (i = 0; i < src.length; i += 1) {
-        px = src[i].asArray();
-        for (k = 0; k < 4; k += 1) {
-            dta.data[(i * 4) + k] = px[k];
+        px = src[i] instanceof List ? src[i].itemsArray() : [src[i]];
+        for (k = 0; k < 3; k += 1) {
+            dta.data[(i * 4) + k] = px[k] === undefined ? +px[0] : +px[k];
         }
+        dta.data[i * 4 + 3] = (px[3] === undefined ? 255 : +px[3]);
     }
     ctx.putImageData(dta, 0, 0);
     return new Costume(
@@ -5150,13 +6497,11 @@ Process.prototype.reportPentrailsAsSVG = function () {
             ready : false
         };
         acc = this.context.accumulator;
-        acc.img.onload = function () {
-            acc.ready = true;
-        };
+        acc.img.onload = () => acc.ready = true;
         acc.img.src = 'data:image/svg+xml,' + svg.src;
         acc.img.rot = svg.rotationShift;
     } else if (this.context.accumulator.ready) {
-        offset = new Point(0, 0);
+        offset = ZERO;
         rcvr = this.blockReceiver();
         if (rcvr instanceof SpriteMorph) {
             offset = new Point(rcvr.xPosition(), -rcvr.yPosition());
@@ -5216,6 +6561,10 @@ Process.prototype.reportStackSize = function () {
 
 Process.prototype.reportFrameCount = function () {
     return this.frameCount;
+};
+
+Process.prototype.reportYieldCount = function () {
+    return this.yieldCount;
 };
 
 // Process single-stepping
@@ -5366,7 +6715,7 @@ Process.prototype.reportAtomicMap = function (reporter, list) {
 
     this.assertType(list, 'list');
 	var result = [],
-    	src = list.asArray(),
+    	src = list.itemsArray(),
     	len = src.length,
         formalParameterCount = reporter.inputs.length,
         parms,
@@ -5417,7 +6766,7 @@ Process.prototype.reportAtomicKeep = function (reporter, list) {
 
     this.assertType(list, 'list');
     var result = [],
-        src = list.asArray(),
+        src = list.itemsArray(),
         len = src.length,
         formalParameterCount = reporter.inputs.length,
         parms,
@@ -5468,7 +6817,7 @@ Process.prototype.reportAtomicFindFirst = function (reporter, list) {
     // #3 - optional | source list
 
     this.assertType(list, 'list');
-    var src = list.asArray(),
+    var src = list.itemsArray(),
         len = src.length,
         formalParameterCount = reporter.inputs.length,
         parms,
@@ -5508,7 +6857,7 @@ Process.prototype.reportAtomicFindFirst = function (reporter, list) {
             return src[i];
          }
     }
-    return false;
+    return '';
 };
 
 Process.prototype.reportAtomicCombine = function (list, reporter) {
@@ -5519,14 +6868,21 @@ Process.prototype.reportAtomicCombine = function (list, reporter) {
     // #3 - optional | index
     // #4 - optional | source list
 
+    var result, src, len, formalParameterCount, parms, func, i;
     this.assertType(list, 'list');
-    var result = '',
-        src = list.asArray(),
-        len = src.length,
-        formalParameterCount = reporter.inputs.length,
-        parms,
-        func,
-        i;
+
+    // check for special cases to speed up
+    if (this.canRunOptimizedForCombine(reporter)) {
+        return this.reportListAggregation(
+            list,
+            reporter.expression.selector
+        );
+    }
+
+    result = '';
+    src = list.itemsArray();
+    len = src.length;
+    formalParameterCount = reporter.inputs.length;
 
 	if (len === 0) {
  		return result;
@@ -5567,8 +6923,7 @@ Process.prototype.reportAtomicCombine = function (list, reporter) {
 
 Process.prototype.reportAtomicSort = function (list, reporter) {
     this.assertType(list, 'list');
-    var myself = this,
-    	func;
+    var func;
 
     // try compiling the reporter into generic JavaScript
     // fall back to the morphic reporter if unsuccessful
@@ -5581,18 +6936,16 @@ Process.prototype.reportAtomicSort = function (list, reporter) {
 
     // iterate over the data in a single frame:
 	return new List(
-  		list.asArray().slice().sort(
-    		function (a, b) {
-      			return invoke(
-                	func,
-                    new List([a, b]),
-                    null,
-                    null,
-                    null,
-                    null,
-                    myself.capture(reporter) // process
-                ) ? -1 : 1;
-            }
+  		list.itemsArray().slice().sort((a, b) =>
+            invoke(
+                func,
+                new List([a, b]),
+                null,
+                null,
+                null,
+                null,
+                this.capture(reporter) // process
+            ) ? -1 : 1
         )
     );
 };
@@ -5602,7 +6955,7 @@ Process.prototype.reportAtomicGroup = function (list, reporter) {
     var result = [],
         dict = new Map(),
         groupKey,
-        src = list.asArray(),
+        src = list.itemsArray(),
         len = src.length,
         func,
         i;
@@ -5636,9 +6989,9 @@ Process.prototype.reportAtomicGroup = function (list, reporter) {
         }
     }
 
-    dict.forEach(function (value, key) {
-        result.push(new List([key, value.length, new List(value)]));
-    });
+    dict.forEach((value, key) =>
+        result.push(new List([key, value.length, new List(value)]))
+    );
     return new List(result);
 };
 
@@ -5722,6 +7075,11 @@ Context.prototype.toString = function () {
 };
 
 Context.prototype.image = function () {
+    var ring = this.toBlock();
+    return ring.doWithAlpha(1, () => ring.fullImage());
+};
+
+Context.prototype.toBlock = function () {
     var ring = new RingMorph(),
         block,
         cont;
@@ -5731,48 +7089,53 @@ Context.prototype.image = function () {
 
         // replace marked call/cc block with empty slot
         if (this.isContinuation) {
-            cont = detect(block.allInputs(), function (inp) {
-                return inp.bindingID === 1;
-            });
+            cont = detect(
+                block.allInputs(),
+                inp => inp.bindingID === 1
+            );
             if (cont) {
                 block.revertToDefaultInput(cont, true);
             }
         }
         ring.embed(block, this.inputs);
-        return ring.fullImage();
+        ring.clearAlpha();
+        return ring;
     }
     if (this.expression instanceof Array) {
         block = this.expression[this.pc].fullCopy();
         if (block instanceof RingMorph && !block.contents()) { // empty ring
-            return block.fullImage();
+            return block;
         }
         ring.embed(block, this.isContinuation ? [] : this.inputs);
-        return ring.fullImage();
+        return ring;
     }
 
     // otherwise show an empty ring
     ring.color = SpriteMorph.prototype.blockColor.other;
-    ring.setSpec('%rc %ringparms');
+    ring.setSpec('%rr %ringparms');
 
     // also show my inputs, unless I'm a continuation
     if (!this.isContinuation) {
-        this.inputs.forEach(function (inp) {
-            ring.parts()[1].addInput(inp);
-        });
+        this.inputs.forEach(inp =>
+            ring.parts()[1].addInput(inp)
+        );
     }
-    return ring.fullImage();
+    return ring;
 };
 
 // Context continuations:
 
-Context.prototype.continuation = function () {
+Context.prototype.continuation = function (isReporter) {
     var cont;
     if (this.expression instanceof Array) {
         cont = this;
     } else if (this.parentContext) {
         cont = this.parentContext;
     } else {
-        cont = new Context(null, 'expectReport');
+        cont = new Context(
+            null,
+            isReporter ? 'expectReport' : 'popContext'
+        );
         cont.isContinuation = true;
         return cont;
     }
@@ -5847,7 +7210,7 @@ Context.prototype.stopMusic = function () {
 // Context single-stepping:
 
 Context.prototype.lastFlashable = function () {
-    // for experimental single-stepping when pausing
+    // for single-stepping when pausing
     if (this.expression instanceof SyntaxElementMorph &&
             !(this.expression instanceof CommandSlotMorph)) {
         return this;
@@ -5866,20 +7229,81 @@ Context.prototype.stackSize = function () {
     return 1 + this.parentContext.stackSize();
 };
 
+Context.prototype.isInCustomBlock = function () {
+    if (this.isCustomBlock) {
+        return true;
+    }
+    if (this.parentContext) {
+        return this.parentContext.isInCustomBlock();
+    }
+    return false;
+};
+
+// Context syntax analysis
+
+Context.prototype.components = function () {
+    var expr = this.expression;
+    if (expr && expr.components) {
+        expr = expr.components(this.inputs.slice());
+    } else {
+        expr = new Context();
+        expr.inputs = this.inputs.slice();
+    }
+    return expr instanceof Context ? new List([expr]) : expr;
+};
+
+Context.prototype.equalTo = function (other) {
+    var c1 = this.components(),
+        c2 = other.components();
+    if (this.emptyOrEqual(c1.cdr(), c2.cdr())) {
+        if (this.expression && this.expression.length === 1 &&
+                other.expression && other.expression.length === 1) {
+            return snapEquals(this.expression[0], other.expression[0]);
+        }
+        return snapEquals(this.expression, other.expression);
+    }
+    return false;
+};
+
+Context.prototype.emptyOrEqual = function (list1, list2) {
+    // private - return TRUE if both lists are either equal
+    // or only contain empty items
+    return list1.equalTo(list2) || (
+        list1.itemsArray().every(item => !item) &&
+        list2.itemsArray().every(item => !item)
+    );
+};
+
+Context.prototype.copyWithInputs = function (inputs) {
+    return this.expression ?
+        this.expression.copyWithInputs(inputs)
+        : this;
+};
+
+Context.prototype.copyWithNext = function (next) {
+    return this.expression.copyWithNext(next.expression, this.inputs.slice());
+};
+
+Context.prototype.updateEmptySlots = function () {
+    this.emptySlots = this.expression.markEmptySlots();
+};
+
 // Variable /////////////////////////////////////////////////////////////////
 
-function Variable(value, isTransient) {
+function Variable(value, isTransient, isHidden) {
     this.value = value;
     this.isTransient = isTransient || false; // prevent value serialization
+    this.isHidden = isHidden || false; // not shown in the blocks palette
 }
 
 Variable.prototype.toString = function () {
-    return 'a ' + (this.isTransient ? 'transient ' : '') + 'Variable [' +
-        this.value + ']';
+    return 'a ' + (this.isTransient ? 'transient ' : '') +
+        (this.isHidden ? 'hidden ' : '') +
+        'Variable [' + this.value + ']';
 };
 
 Variable.prototype.copy = function () {
-    return new Variable(this.value, this.isTransient);
+    return new Variable(this.value, this.isTransient, this.isHidden);
 };
 
 // VariableFrame ///////////////////////////////////////////////////////
@@ -5895,11 +7319,10 @@ VariableFrame.prototype.toString = function () {
 };
 
 VariableFrame.prototype.copy = function () {
-    var frame = new VariableFrame(this.parentFrame),
-        myself = this;
-    this.names().forEach(function (vName) {
-        frame.addVar(vName, myself.getVar(vName));
-    });
+    var frame = new VariableFrame(this.parentFrame);
+    this.names().forEach(vName =>
+        frame.addVar(vName, this.getVar(vName))
+    );
     return frame;
 };
 
@@ -6029,17 +7452,19 @@ VariableFrame.prototype.deleteVar = function (name) {
 
 // VariableFrame tools
 
-VariableFrame.prototype.names = function () {
+VariableFrame.prototype.names = function (includeHidden) {
     var each, names = [];
     for (each in this.vars) {
         if (Object.prototype.hasOwnProperty.call(this.vars, each)) {
-            names.push(each);
+            if (!this.vars[each].isHidden || includeHidden) {
+                names.push(each);
+            }
         }
     }
     return names;
 };
 
-VariableFrame.prototype.allNamesDict = function (upTo) {
+VariableFrame.prototype.allNamesDict = function (upTo, includeHidden) {
 	// "upTo" is an optional parent frame at which to stop, e.g. globals
     var dict = {}, current = this;
 
@@ -6047,7 +7472,9 @@ VariableFrame.prototype.allNamesDict = function (upTo) {
         var eachKey;
         for (eachKey in srcDict) {
             if (Object.prototype.hasOwnProperty.call(srcDict, eachKey)) {
-                trgtDict[eachKey] = eachKey;
+                if (!srcDict[eachKey].isHidden || includeHidden) {
+                    trgtDict[eachKey] = eachKey;
+                }
             }
         }
     }
@@ -6059,13 +7486,13 @@ VariableFrame.prototype.allNamesDict = function (upTo) {
     return dict;
 };
 
-VariableFrame.prototype.allNames = function (upTo) {
+VariableFrame.prototype.allNames = function (upTo, includeHidden) {
 /*
     only show the names of the lexical scope, hybrid scoping is
     reserved to the daring ;-)
 	"upTo" is an optional parent frame at which to stop, e.g. globals
 */
-    var answer = [], each, dict = this.allNamesDict(upTo);
+    var answer = [], each, dict = this.allNamesDict(upTo, includeHidden);
 
     for (each in dict) {
         if (Object.prototype.hasOwnProperty.call(dict, each)) {
@@ -6101,7 +7528,6 @@ JSCompiler.prototype.compileFunction = function (aContext, implicitParamCount) {
   		parameters = aContext.inputs,
         parms = [],
         hasEmptySlots = false,
-        myself = this,
         i;
 
 	this.source = aContext;
@@ -6110,11 +7536,11 @@ JSCompiler.prototype.compileFunction = function (aContext, implicitParamCount) {
 	// scan for empty input slots
  	hasEmptySlots = !isNil(detect(
   		block.allChildren(),
-    	function (morph) {return morph.isEmptySlot && morph.isEmptySlot(); }
+    	morph => morph.isEmptySlot && morph.isEmptySlot()
     ));
 
     // translate formal parameters into gensyms
-    this.gensyms = {};
+    this.gensyms = new Map();
     this.paramCount = 0;
     if (parameters.length) {
         // test for conflicts
@@ -6126,10 +7552,10 @@ JSCompiler.prototype.compileFunction = function (aContext, implicitParamCount) {
             );
         }
         // map explicit formal parameters
-        parameters.forEach(function (pName, idx) {
+        parameters.forEach((pName, idx) => {
         	var pn = 'p' + idx;
             parms.push(pn);
-        	myself.gensyms[pName] = pn;
+        	this.gensyms.set(pName, pn);
         });
     } else if (hasEmptySlots) {
     	if (this.implicitParams > 1) {
@@ -6183,6 +7609,15 @@ JSCompiler.prototype.compileExpression = function (block) {
             'custom blocks'
         );
 
+    // special evaluation primitives
+    case 'doRun':
+    case 'evaluate':
+        return 'invoke(' +
+            this.compileInput(inputs[0]) +
+            ',' +
+            this.compileInput(inputs[1]) +
+            ')';
+
     // special command forms
     case 'doSetVar': // redirect var to process
         return 'arguments[arguments.length - 1].setVarNamed(' +
@@ -6219,21 +7654,23 @@ JSCompiler.prototype.compileExpression = function (block) {
         rcvr = target.constructor.name + '.prototype';
         args = this.compileInputs(inputs);
         if (isSnapObject(target)) {
-            return rcvr + '.' + selector + '.apply('+ rcvr + ', [' + args +'])';
+            if (rcvr === 'SpriteMorph.prototype') {
+                // fix for blocks like (x position)
+                rcvr = 'arguments[arguments.length - 1].blockReceiver()';
+            } 
+            return rcvr + '.' + selector + '(' + args +')';
         } else {
             return 'arguments[arguments.length - 1].' +
                 selector +
-                '.apply(arguments[arguments.length - 1], [' + args +'])';
+                '(' + args + ')';
         }
     }
 };
 
 JSCompiler.prototype.compileSequence = function (commandBlock) {
-    var body = '',
-        myself = this;
-    commandBlock.blockSequence().forEach(function (block) {
-        body += myself.compileExpression(block);
-        body += ';\n';
+    var body = '';
+    commandBlock.blockSequence().forEach(block => {
+        body += this.compileExpression(block) + ';\n';
     });
     return body;
 };
@@ -6244,20 +7681,18 @@ JSCompiler.prototype.compileInfix = function (operator, inputs) {
 };
 
 JSCompiler.prototype.compileInputs = function (array) {
-    var args = '',
-        myself = this;
-
-    array.forEach(function (inp) {
+    var args = '';
+    array.forEach(inp => {
         if (args.length) {
             args += ', ';
         }
-        args += myself.compileInput(inp);
+        args += this.compileInput(inp);
     });
     return args;
 };
 
 JSCompiler.prototype.compileInput = function (inp) {
-     var value, type;
+    var value, type;
 
     if (inp.isEmptySlot && inp.isEmptySlot()) {
         // implicit formal parameter
@@ -6286,13 +7721,13 @@ JSCompiler.prototype.compileInput = function (inp) {
         case 'Boolean':
             return '' + value;
         case 'text':
-            // enclose in double quotes
-            return '"' + value + '"';
+            // escape and enclose in double quotes
+            return '"' + this.escape(value) + '"';
         case 'list':
             return 'new List([' + this.compileInputs(value) + '])';
         default:
             if (value instanceof Array) {
-                 return '"' + value[0] + '"';
+                return '"' + this.escape(value[0]) + '"';
             }
             throw new Error(
                 'compiling does not yet support\n' +
@@ -6302,13 +7737,13 @@ JSCompiler.prototype.compileInput = function (inp) {
         }
     } else if (inp instanceof BlockMorph) {
         if (inp.selector === 'reportGetVar') {
-        	if (contains(this.source.inputs, inp.blockSpec)) {
+        	if (this.gensyms.has(inp.blockSpec)) {
             	// un-quoted gensym:
-            	return this.gensyms[inp.blockSpec];
+            	return this.gensyms.get(inp.blockSpec);
         	}
          	// redirect var query to process
             return 'arguments[arguments.length - 1].getVarNamed("' +
-            	inp.blockSpec +
+            	this.escape(inp.blockSpec) +
             	'")';
         }
         return this.compileExpression(inp);
@@ -6319,4 +7754,22 @@ JSCompiler.prototype.compileInput = function (inp) {
             inp.constructor.name
         );
     }
+};
+
+JSCompiler.prototype.escape = function(string) {
+    // make sure string is a string
+    string += '';
+    var len = string.length, i = 0, char, escaped = '', safe_chars = 
+        ' abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$' +
+        "%&'()*+,-./:;<=>?@[]^_`{|}~";
+    while (len > i) {
+        char = string.charAt(i++);
+        if (safe_chars.indexOf(char) === -1) {
+            escaped += '\\u' + (char.charCodeAt(0) | 0x10000)
+                .toString(16).substring(1);
+        } else {
+            escaped += char;
+        }
+    }
+    return escaped;
 };

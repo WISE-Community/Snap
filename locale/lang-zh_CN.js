@@ -1,165 +1,106 @@
 /*
-
     lang-zh_CN.js
-
     Simplified Chinese translation for SNAP!
-
     written by 五百刀/邓江华/孟锡峰
-
     Copyright (C) 2016 by Jens Mönig
-
     This file is part of Snap!.
-
     Snap! is free software: you can redistribute it and/or modify
     it under the terms of the GNU Affero General Public License as
     published by the Free Software Foundation, either version 3 of
     the License, or (at your option) any later version.
-
     This program is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU Affero General Public License for more details.
-
     You should have received a copy of the GNU Affero General Public License
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
-
-
-
     Note to Translators:
     --------------------
     At this stage of development, Snap! can be translated to any LTR language
     maintaining the current order of inputs (formal parameters in blocks).
-
     Translating Snap! is easy:
-
-
     1. Download
-
     Download the sources and extract them into a local folder on your
     computer:
-
         <http://snap.berkeley.edu/snapsource/snap.zip>
-
     Use the German translation file (named 'lang-de.js') as template for your
     own translations. Start with editing the original file, because that way
     you will be able to immediately check the results in your browsers while
     you're working on your translation (keep the local copy of snap.html open
     in your web browser, and refresh it as you progress with your
     translation).
-
-
     2. Edit
-
     Edit the translation file with a regular text editor, or with your
     favorite JavaScript editor.
-
     In the first non-commented line (the one right below this
     note) replace "de" with the two-letter ISO 639-1 code for your language,
     e.g.
-
         fr - French => SnapTranslator.dict.fr = {
         it - Italian => SnapTranslator.dict.it = {
         pl - Polish => SnapTranslator.dict.pl = {
         pt - Portuguese => SnapTranslator.dict.pt = {
         es - Spanish => SnapTranslator.dict.es = {
         el - Greek => => SnapTranslator.dict.el = {
-
     etc. (see <http://en.wikipedia.org/wiki/ISO_639-1>)
-
-
     3. Translate
-
     Then work through the dictionary, replacing the German strings against
     your translations. The dictionary is a straight-forward JavaScript ad-hoc
     object, for review purposes it should be formatted as follows:
-
         {
             'English string':
                 'Translation string',
             'last key':
         }       'last value'
-
     and you only edit the indented value strings. Note that each key-value
     pair needs to be delimited by a comma, but that there shouldn't be a comma
     after the last pair (again, just overwrite the template file and you'll be
     fine).
-
     If something doesn't work, or if you're unsure about the formalities you
     should check your file with
-
         <http://JSLint.com>
-
     This will inform you about any missed commas etc.
-
-
     4. Accented characters
-
     Depending on which text editor and which file encoding you use you can
     directly enter special characters (e.g. Umlaut, accented characters) on
     your keyboard. However, I've noticed that some browsers may not display
     special characters correctly, even if other browsers do. So it's best to
     check your results in several browsers. If you want to be on the safe
     side, it's even better to escape these characters using Unicode.
-
         see: <http://0xcc.net/jsescape/>
-
-
     5. Block specs:
-
     At this time your translation of block specs will only work
     correctly, if the order of formal parameters and their types
     are unchanged. Placeholders for inputs (formal parameters) are
     indicated by a preceding % prefix and followed by a type
     abbreviation.
-
     For example:
-
         'say %s for %n secs'
-
     can currently not be changed into
-
         'say %n secs long %s'
-
     and still work as intended.
-
     Similarly
-
         'point towards %dst'
-
     cannot be changed into
-
         'point towards %cst'
-
     without breaking its functionality.
-
-
     6. Submit
-
     When you're done, rename the edited file by replacing the "de" part of the
     filename with the two-letter ISO 639-1 code for your language, e.g.
-
         fr - French => lang-fr.js
         it - Italian => lang-it.js
         pl - Polish => lang-pl.js
         pt - Portuguese => lang-pt.js
         es - Spanish => lang-es.js
         el - Greek => => lang-el.js
-
     and send it to me for inclusion in the official Snap! distribution.
     Once your translation has been included, Your name will the shown in the
     "Translators" tab in the "About Snap!" dialog box, and you will be able to
     directly launch a translated version of Snap! in your browser by appending
-
         lang:xx
-
     to the URL, xx representing your translations two-letter code.
-
-
     7. Known issues
-
     In some browsers accents or ornaments located in typographic ascenders
     above the cap height are currently (partially) cut-off.
-
     Enjoy!
     -Jens
 */
@@ -170,7 +111,6 @@ SnapTranslator.dict.zh_CN = {
 
 /*
     Special characters: (see <http://0xcc.net/jsescape/>)
-
     Ä, ä   \u00c4, \u00e4
     Ö, ö   \u00d6, \u00f6
     Ü, ü   \u00dc, \u00fc
@@ -181,11 +121,11 @@ SnapTranslator.dict.zh_CN = {
     'language_name':
         '简体中文',
     'language_translator':
-        '五百刀/邓江华',
+        '五百刀/邓江华/孟锡峰/曹儒林',
     'translator_e-mail':
-        'ubertao@qq.com/djh@rhjxx.cn',
+        'ubertao@qq.com/djh@rhjxx.cn/simon@snapontop.org',
     'last_changed':
-        '2019-08-06',
+        '2022-01-10',
 
     // GUI
     // control bar:
@@ -225,6 +165,8 @@ SnapTranslator.dict.zh_CN = {
         '脚本',
     'Costumes':
         '造型',
+    'Backgrounds':
+        '背景',
     'Sounds':
         '声音',
 
@@ -247,6 +189,10 @@ SnapTranslator.dict.zh_CN = {
         '添加角色',
     'add a new Turtle sprite':
         '添加一个海龟角色',
+    'paint a new sprite':
+        '绘制一个新角色',
+    'take a camera snapshot and\nimport it as a new sprite':
+        '用摄像头拍摄一个新角色',
 
     // tab help
     'costumes tab help':
@@ -265,25 +211,15 @@ SnapTranslator.dict.zh_CN = {
         are unchanged. Placeholders for inputs (formal parameters) are
         indicated by a preceding % prefix and followed by a type
         abbreviation.
-
         For example:
-
             'say %s for %n secs'
-
         can currently not be changed into
-
             'say %n secs long %s'
-
         and still work as intended.
-
         Similarly
-
             'point towards %dst'
-
         cannot be changed into
-
             'point towards %cst'
-
         without breaking its functionality.
     */
 
@@ -332,8 +268,8 @@ SnapTranslator.dict.zh_CN = {
         '下一个造型',
     'costume #':
         '造型编号',
-    'costume name':
-        '造型名称',
+    'new costume %l width %dim height %dim':
+        '创建造型 %l 宽度 %dim 高度 %dim',
     'say %s for %n secs':
         '说 %s %n 秒',
     'say %s':
@@ -345,15 +281,15 @@ SnapTranslator.dict.zh_CN = {
     'Hello!':
         '你好！',
     'Hmm...':
-        '嗯……',
+        '嗯......',
     '%img of costume %cst':
-        '取 %img 于 %cst', 
+        '取 %img 于 %cst',
     'pixels':
         '像素',
     'current':
-        '当前造型',    
+        '当前造型',
     'stretch %cst x: %n y: %n %':
-        '拉伸 %cst 比例 x: %n y: %n %',               
+        '拉伸 %cst 比例 x: %n y: %n %',
     'change %eff effect by %n':
         '把 %eff 效果增加 %n',
     'set %eff effect to %n':
@@ -361,7 +297,7 @@ SnapTranslator.dict.zh_CN = {
     'clear graphic effects':
         '清除所有图形效果',
     '%eff effect':
-        '%eff 效果',        
+        '%eff 效果',
     'change size by %n':
         '把角色的大小增加 %n',
     'set size to %n %':
@@ -379,7 +315,7 @@ SnapTranslator.dict.zh_CN = {
     'front':
         '顶',
     'back':
-        '底',        
+        '底',
     'go back %n layers':
         '下移 %n 层',
 
@@ -417,17 +353,17 @@ SnapTranslator.dict.zh_CN = {
 
     // development mode: morph context menu
     'user features...':
-        '用户菜单…',
+        '用户菜单...',
     'color...':
-        '颜色…',
+        '颜色...',
     'choose another color \nfor this morph':
         '指定morph的颜色',
     'transparency...':
-        '透明度…',
+        '透明度...',
     'set this morph\'s\nalpha value':
         '设置morph的alpha通道值',
     'resize...':
-        '改变大小…',
+        '改变大小...',
     'show a handle\nwhich can be dragged\nto change this morph\'s extent':
         '显示一个把手，\n拖动可改变morph大小',
     'pick up':
@@ -435,17 +371,17 @@ SnapTranslator.dict.zh_CN = {
     'disattach and put \ninto the hand':
         '断开连接拿起morph',
     'attach...':
-        '连接到…',
+        '连接到...',
     'stick this morph\nto another one':
         '连接到另外一个morph',
     'move...':
-        '移动…',
+        '移动...',
     'show a handle\nwhich can be dragged\nto move this morph':
         '显示一个把手，\n拖动可移动这个morph',
     'inspect...':
-        '查看…',
+        '查看...',
     'open a window\non all properties':
-        '打开查看器窗口\n显示所有属性',
+        '打开新的窗口\n显示所有属性',
     'open a new window\nwith a picture of this morph': // pick up
         '打开新窗口\n展示这个morph的图片',
     'lock':
@@ -457,11 +393,11 @@ SnapTranslator.dict.zh_CN = {
     'make this morph\nmovable':
         '可以移动morph',
     'World...':
-        'World…', // don't translate "World"
+        'World...', // don't translate "World"
     'show the\nWorld\'s menu':
         '显示World菜单',
     'font size...':
-        '字体大小…',
+        '字体大小...',
     'set this String\'s\nfont point size':
         '设置字符串的字体点数',
     'align left':
@@ -493,29 +429,29 @@ SnapTranslator.dict.zh_CN = {
     'delete block':
         '删除积木',
     'spec...':
-        '描述…',
+        '描述...',
     'spec':
         '描述',
     'border width...':
-        '边框粗细…',
+        '边框粗细...',
     'set the border\'s\nline size':
         '设置边框线条尺寸',
     'border color...':
-        '边框颜色…',
+        '边框颜色...',
     'set the border\'s\nline color':
         '设置边框线条颜色',
     'corner size...':
-        '圆角大小…',
+        '圆角大小...',
     'set the corner\'s\nradius':
         '设置圆角半径',
     'alpha\nvalue:':
-        'alpha通道值：',
+        '透明度：',
     'color:':
         '颜色：',
 
     // development mode: morph inspector
     'show...':
-        '显示…',
+        '显示...',
     'close':
         '关闭',
     'attributes':
@@ -529,29 +465,29 @@ SnapTranslator.dict.zh_CN = {
     'save':
         '保存',
     'add property...':
-        '增加属性…',
+        '增加属性...',
     'remove...':
-        '删除…',
+        '删除...',
     'new property name:':
         '新属性名：',
     'property name:':
         '属性名：',
     'in new inspector...':
-        '新窗口…',
+        '新窗口...',
     'here...':
-        '此窗口…',
+        '此窗口...',
 
     // development mode: WorldMorph context menu
     'demo...':
-        '演示…',
+        '演示...',
     'sample morphs':
         '各种morph示例',
     'hide all...':
-        '全部隐藏…',
+        '全部隐藏...',
     'show all...':
-        '全部显示…',
+        '全部显示...',
     'move all inside...':
-        '全部围住…',
+        '全部围住...',
     'keep all submorphs\nwithin and visible':
         '围入所有子morph\n全部可见',
     'auto line wrap on...':
@@ -563,21 +499,21 @@ SnapTranslator.dict.zh_CN = {
     'turn automatic\nline wrapping\noff':
         '关闭自动折行功能',
     'screenshot...':
-        '屏幕截图…',
+        '屏幕截图...',
     'restore display':
         '恢复显示',
     'redraw the\nscreen once':
         '重画屏幕',
     'fill page...':
-        '填满页面…',
+        '填满页面...',
     'let the World automatically\nadjust to browser resizings':
         '让Wolrd随浏览器改变大小',
     'sharp shadows...':
-        '锐利的阴影…',
+        '锐利的阴影...',
     'sharp drop shadows\nuse for old browsers':
         '对老旧浏览器\n使用锐利的阴影',
     'blurred shadows...':
-        '模糊的阴影…',
+        '模糊的阴影...',
     'blurry shades,\n use for new browsers':
         '对新浏览器\n使用模糊的阴影',
     'choose the World\'s\nbackground color':
@@ -591,13 +527,13 @@ SnapTranslator.dict.zh_CN = {
     'smaller menu fonts\nand sliders':
         '使用小号菜单字体和游标',
     'user mode...':
-        '用户模式…',
+        '用户模式...',
     'disable developers\'\ncontext menus':
         '禁用开发者快捷菜单',
     'about morphic.js...':
-        '关于morphic.js…',
+        '关于morphic.js...',
     'development mode...':
-        '开发者模式…',
+        '开发者模式...',
 
     // development mode: World's demo context menu
     'make a morph':
@@ -625,7 +561,7 @@ SnapTranslator.dict.zh_CN = {
     'color picker':
         '颜色选择器',
     'sensor demo':
-        '探测器演示',
+        '传感器演示',
     'animation demo':
         '动画演示',
     'pen':
@@ -637,11 +573,11 @@ SnapTranslator.dict.zh_CN = {
     'play sound %snd until done':
         '播放声音 %snd 直到播放完毕',
     'stop all sounds':
-        '停止所有声音',     
+        '停止所有声音',
     'rest for %n beats':
         '停止 %n 拍',
     'play sound %snd at %rate Hz':
-        '播放声音 %snd 于频率 %rate 赫兹',        
+        '播放声音 %snd 于频率 %rate 赫兹',
     'play note %note for %n beats':
         '弹奏音符 %note 持续 %n 拍',
     '%aa of sound %snd':
@@ -652,14 +588,16 @@ SnapTranslator.dict.zh_CN = {
         '长度',
     'number of channels':
         '通道数',
+    'new sound %l rate %rate Hz':
+        '创建声音 %l 频率 %rate Hz',
     'sample rate':
         '样本频率',
     'samples':
-        '样本数据',          
+        '样本数据',
     'change volume by %n':
         '把音量增加 %n',
     'set volume to %n %':
-        '把音量设定为 %n %',  
+        '把音量设定为 %n %',
     'volume':
         '音量',
     'change balance by %n':
@@ -667,7 +605,7 @@ SnapTranslator.dict.zh_CN = {
     'set balance to %n':
         '设置声音平衡为 %n',
     'balance':
-        '声音平衡',                       
+        '声音平衡',
     'set instrument to %inst':
         '将乐器设定为 %inst',
     'change tempo by %n':
@@ -679,7 +617,9 @@ SnapTranslator.dict.zh_CN = {
     'play frequency %n Hz':
         '演奏频率 %n 赫兹',
     'stop frequency':
-        '停止演奏频率',        
+        '停止演奏频率',
+    'play %n Hz for %n secs':
+        '演奏频率 %n 赫兹 %n 秒',
 
     // pen:
     'clear':
@@ -687,21 +627,21 @@ SnapTranslator.dict.zh_CN = {
     'pen down':
         '落笔',
     'pen down?':
-        '画笔已落下?',        
+        '画笔已落下?',
     'pen up':
         '抬笔',
     'set pen color to %clr':
-        '把画笔的颜色值设定为 %clr',        
-    'change pen %hsva by %n':
-        '把画笔的 %hsva 增加 %n',
-    'set pen %hsva to %n':
-        '把画笔的 %hsva 设定为 %n',        
+        '把画笔的颜色值设定为 %clr',
+    'change pen %clrdim by %n':
+        '把画笔的 %clrdim 增加 %n',
+    'set pen %clrdim to %n':
+        '把画笔的 %clrdim 设定为 %n',
     'hue':
         '色调',
     'transparency':
         '透明度',
     'pen %pen':
-        '画笔的 %pen',        
+        '画笔的 %pen',
     'change pen color by %n':
         '把画笔的颜色值增加 %n',
     'set pen color to %n':
@@ -716,26 +656,32 @@ SnapTranslator.dict.zh_CN = {
         '把画笔的大小设定为 %n',
     'set background color to %clr':
         '把背景色设置为 %clr',
-    'change background %hsva by %n':
-        '把背景的 %hsva 增加 %n',        
-    'set background %hsva to %n':
-        '把背景的 %hsva 设定为 %n',        
+    'change background %clrdim by %n':
+        '把背景的 %clrdim 增加 %n',
+    'set background %clrdim to %n':
+        '把背景的 %clrdim 设定为 %n',
     'stamp':
         '图章',
     'fill':
         '填充',
     'write %s size %n':
-        '写字 %s 字号 %n',        
+        '写字 %s 字号 %n',
     'tip':
         '尖端',
     'middle':
         '中间',
+    'paste on %spr':
+        '拼贴在 %spr 上',
+    'cut from %spr':
+        '从 %spr 剪切',
+    'pen vectors':
+        '画笔矢量',
 
-    // control:
+  // control:
     'when %greenflag clicked':
         '当 %greenflag 被点击',
-    'when %keyHat key pressed':
-        '当按下 %keyHat 键',
+    'when %keyHat key pressed %keyName':
+        '当按下 %keyHat 键 %keyName',
     'when I am %interaction':
         '当 %interaction 我',
     'clicked':
@@ -751,15 +697,19 @@ SnapTranslator.dict.zh_CN = {
     'scrolled-up':
         '向上滚动滚轮',
     'scrolled-down':
-        '向下滚动滚轮',         
+        '向下滚动滚轮',
+    'stopped':
+        '停止',
     'when %b':
         '当 %b',
-    'when I receive %msgHat':
-        '当接收到 %msgHat',
-    'broadcast %msg':
-        '广播 %msg',
-    'broadcast %msg and wait':
-        '广播 %msg 并等待',
+    'when I receive %msgHat %message':
+        '当接收到 %msgHat %message',
+    'broadcast %msg %receive':
+        '广播 %msg %receive',
+    'broadcast %msg %receive and wait':
+        '广播 %msg %receive 并等待',
+    'send %msg to %spr':
+        '发送消息 %msg 给 %spr',
     'Message name':
         '消息名称',
     'message':
@@ -777,13 +727,13 @@ SnapTranslator.dict.zh_CN = {
     'repeat until %b %loop':
         '重复执行直到 %b %loop',
     'for %upvar = %n to %n %cla':
-        '重复执行 因子 %upvar 从 %n 到 %n %cla',        
+        '重复执行 因子 %upvar 从 %n 到 %n %cla',
     'if %b %c':
         '如果 %b %c',
     'if %b %c else %c':
         '如果 %b %c 否则 %c',
     'if %b then %s else %s':
-        '如果 %b 返回 %s 否则 %s',        
+        '如果 %b 返回 %s 否则 %s',
     'report %s':
         '报告 %s',
     'stop %stopChoices':
@@ -828,6 +778,14 @@ SnapTranslator.dict.zh_CN = {
         '自己',
     'delete this clone':
         '删除这个克隆',
+    'switch to scene %scn %send':
+        '切换至场景 %scn %send',
+    'and send':
+        '并发送',
+    'next':
+        '下一个',
+    'previous':
+        '上一个',
 
     // sensing:
     'touching %col ?':
@@ -851,15 +809,17 @@ SnapTranslator.dict.zh_CN = {
     'key %key pressed?':
         '按下了 %key 键？',
     '%rel to %dst':
-        '%rel 到 %dst',    
+        '%rel 到 %dst',
     '%asp at %loc' :
-        '%asp 于 %loc',    
+        '%asp 于 %loc',
     'sprites':
         '角色',
     'object %self':
-        '对象 %self',                
+        '对象 %self',
     'distance to %dst':
         '到 %dst 的距离',
+    'distance':
+    	'距离',
     'reset timer':
         '计时器归零',
     'timer':
@@ -871,9 +831,9 @@ SnapTranslator.dict.zh_CN = {
     'http:// %s':
         'http:// %s',
     'turbo mode?':
-        '启动了加速？',
+        '启动了加速模式？',
     'set turbo mode to %b':
-        '设置加速开关为 %b',
+        '设置加速模式为 %b',
 
     'filtered for %clr':
         '用 %clr 过滤造型',
@@ -897,7 +857,7 @@ SnapTranslator.dict.zh_CN = {
     'second':
         '秒钟',
     'time in milliseconds':
-        '时间戳',
+        '毫秒',
     'day of week':
         '星期几',
     'to':
@@ -905,7 +865,17 @@ SnapTranslator.dict.zh_CN = {
     'at':
         '于',
     'microphone %audio':
-        '麦克风 %audio',   
+        '麦克风 %audio',
+    'Microphone resolution...':
+        '麦克风分辨率...',
+    'Microphone':
+        '麦克风',
+    'low':
+        '低',
+    'high':
+        '高',
+    'max':
+        '最大',
     'note':
         '音符',
     'frequency':
@@ -921,19 +891,31 @@ SnapTranslator.dict.zh_CN = {
     'motion':
         '动作',
     'set video transparency to %n':
-        '把视频透明度设置为 %n',       
+        '把视频透明度设置为 %n',
     'is %setting on?':
         '%setting 已启用?',
     'set %setting to %b':
-        '设置 %setting 为 %b',        
+        '设置 %setting 为 %b',
     'turbo mode':
-        '超级模式',
+        '加速模式',
     'flat line ends':
         '平头线条',
     'video capture':
-        '视频捕捉',     
+        '视频捕捉',
     'mirror video':
-        '视频镜像',                                                 
+        '视频镜像',
+    'frames':
+        '帧',
+    'log pen vectors':
+        '记录画笔矢量',
+    '%block of block %repRing':
+        '%block 自积木  %repRing',
+    'definition':
+        '定义',
+    'custom?':
+       '是自定义积木?',
+    'global?':
+        '是全局积木?',
 
     // operators:
     '%n mod %n':
@@ -971,9 +953,9 @@ SnapTranslator.dict.zh_CN = {
     'unicode %n as letter':
         'Unicode码为 %n 的字符',
     'is %s a %typ ?':
-        '%s 的类型是 %typ ？',
+        '%s 的类型是 %typ 吗？',
     'is %s identical to %s ?':
-        '%s 与 %s 相同？',
+        '%s 与 %s 是相同的？',
 
     'type of %s':
         '%s 的类型',
@@ -1029,17 +1011,39 @@ SnapTranslator.dict.zh_CN = {
     'is %l empty?':
         '%l 为空?',
     'map %repRing over %l':
-        '映射 %repRing 数据来源 %l', 
+        '映射 %repRing ，来源 %l',
     'keep items %predRing from %l':
-        '保留满足条件 %predRing 的数据,来源 %l',  
+        '保留满足条件 %predRing 的数据,来源 %l',
     'find first item %predRing in %l':
-        '满足条件 %predRing 的第一个数据,来源 %l',    
+        '满足条件 %predRing 的第一个数据,来源 %l',
     'combine %l using %repRing':
-        '合并 %l 方法为 %repRing',      
+        '合并 %l 方法为 %repRing',
     'for each %upvar in %l %cla':
         '逐个执行 %upvar 来自 %l %cla',
     'item':
-        '项目',                                      
+        '项',
+    '%la of %l':
+        '%la 自 %l',
+    'rank':
+        '维数',
+    'dimensions':
+        '维度',
+    'flatten':
+        '一维化',
+    'columns':
+        '行列转置',
+    'reverse':
+        '倒序',
+    'lines':
+        '行',
+    'index':
+        '索引',
+    'index of %s in %l':
+        '%s 在 %l 中的索引',
+    'append %lists':
+        '追加合并 %lists',
+    'reshape %l to %nums':
+        '重构列表 %l 为 %nums',
 
     // other
     'Make a block':
@@ -1048,7 +1052,7 @@ SnapTranslator.dict.zh_CN = {
     // menus
     // snap menu
     'About...':
-        '关于Snap!…',
+        '关于Snap!...',
     'Reference manual':
         '参考手册',
     'Snap! website':
@@ -1056,7 +1060,7 @@ SnapTranslator.dict.zh_CN = {
     'Download source':
         '下载源代码',
     'Camera support':
-        '摄像头支持',
+        '支持摄像头支持',
     'Switch back to user mode':
         '回到用户模式',
     'disable deep-Morphic\ncontext menus\nand show user-friendly ones':
@@ -1064,15 +1068,15 @@ SnapTranslator.dict.zh_CN = {
     'Switch to dev mode':
         '切换到开发者模式',
     'enable Morphic\ncontext menus\nand inspectors,\nnot user-friendly!':
-        '启用Morphic快捷菜单和查看器\n用户界面不友好',
+        '启用Morphic快捷菜单和查看器\n对用户不友好',
 
     // project menu
     'Project notes...':
-        '项目备注…',
+        '项目备注...',
     'New':
         '新建',
     'Open...':
-        '打开…',
+        '打开...',
     'Save':
         '保存',
     'Save to disk':
@@ -1081,17 +1085,17 @@ SnapTranslator.dict.zh_CN = {
         '保存到下载文件夹\n（部分浏览器支持）',
 
     'Save As...':
-        '另存为…',
+        '另存为...',
     'Import...':
-        '导入…',
+        '导入...',
     'file menu import hint':
         '加载导出的项目、积木库、造型或声音',
 
 
     'Export project as plain text...':
-        '用文字格式导出项目…',
+        '用文字格式导出项目...',
     'Export project...':
-        '导出项目…',
+        '导出项目...',
     '(in a new window)':
         '（打开新窗口）',
     'save project data as XML\nto your downloads folder':
@@ -1099,15 +1103,27 @@ SnapTranslator.dict.zh_CN = {
     'show project data as XML\nin a new browser window':
         '打开新窗口，展示项目的XML数据',
     'Export Project As...':
-        '把项目导出到…',
+        '把项目导出到...',
     'Exported!':
         '导出好了！',
     'Export blocks...':
-        '导出积木…',
+        '导出积木...',
     'show global custom block definitions as XML\nin a new browser window':
         '打开新窗口，以XML格式展示全局自制积木',
     'Unused blocks...':
-        '没用到的积木…',
+        '没用到的积木...',
+    'Hide blocks...':
+        '隐藏积木...',
+    'New category...':
+        '新建积木类别...',
+    'Remove a category...':
+        '删除积木类别...',
+    'Scenes...':
+        '场景...',
+    'New scene':
+        '新建场景',
+    'Add scene...':
+        '添加场景...',
     'find unused global custom blocks\nand remove their definitions':
         '查找没用到的全局自制积木，\n删除它们的定义',
     'Remove unused blocks':
@@ -1117,13 +1133,13 @@ SnapTranslator.dict.zh_CN = {
     'unused block(s) removed':
         '删掉了没用到的积木',
     'Export summary...':
-        '导出项目总结…',
+        '以HTML格式导出项目',
     'open a new browser browser window\n with a summary of this project':
-        '打开新窗口，展示这个项目的总结',
+        '打开新窗口，展示这个项目',
     'Export summary with drop-shadows...':
-        '导出项目总结（带阴影）…',
+        '以HTML格式导出项目（带阴影）...',
     'open a new browser browser window\nwith a summary of this project\nwith drop-shadows on all pictures.\nnot supported by all browsers':
-        '打开新窗口，使用带有阴影的图形\n展示这个项目的总结\n（只有部分浏览器可以）',
+        '打开新窗口，使用带有阴影的图形\n展示这个项目\n（只有部分浏览器可以）',
 
     'Contents':
         '内容',
@@ -1142,7 +1158,7 @@ SnapTranslator.dict.zh_CN = {
     'load the official library of\npowerful blocks':
         '载入强大的官方积木库',
     'Libraries...':
-        '积木库…',
+        '积木库...',
     'Select categories of additional blocks to add to this project.':
         '挑选更多积木，添加到项目中。',
     'Select a costume from the media library':
@@ -1158,25 +1174,25 @@ SnapTranslator.dict.zh_CN = {
 
     // cloud menu
     'Login...':
-        '登录…',
+        '登录...',
     'Signup...':
-        '注册…',
+        '注册...',
     'Reset Password...':
-        '重设密码…',
+        '重设密码...',
     'Logout':
         '登出',
     'Change Password...':
-        '修改密码…',
+        '修改密码...',
     'Change Password':
         '修改密码',
     'password has been changed.':
         '密码改好了。',
     'Export all scripts as pic...':
-        '把所有脚本导出为图片…',
+        '把所有脚本导出为图片...',
     'show a picture of all scripts\nand block definitions':
-        '把所有脚本和积木设计图展示成一张图片',
+        '把所有脚本展示成一张图片',
     'url...':
-        'URL…',
+        '网址...',
     'Service:':
         '服务：',
     'Reset Password':
@@ -1186,13 +1202,13 @@ SnapTranslator.dict.zh_CN = {
     'Signup':
         '注册',
     'export project media only...':
-        '仅导出项目中的媒体文件…',
+        '仅导出项目中的媒体文件...',
     'export project without media...':
-        '导出项目，不含媒体…',
+        '导出项目，不含媒体...',
     'export project as cloud data...':
-        '把项目以云端数据格式导出…',
+        '把项目以云端数据格式导出...',
     'open shared project from cloud...':
-        '打开共享在云端的项目…',
+        '打开共享在云端的项目...',
 
     // Sign up dialog
     'Sign up':
@@ -1208,9 +1224,9 @@ SnapTranslator.dict.zh_CN = {
     'E-mail address of parent or guardian:':
         '家长电子邮件：',
     'Terms of Service...':
-        '服务条款…',
+        '服务条款...',
     'Privacy...':
-        '隐私政策…',
+        '隐私政策...',
     'I have read and agree\nto the Terms of Service':
         '我已阅读并同意《服务条款》',
     'January':
@@ -1274,11 +1290,13 @@ SnapTranslator.dict.zh_CN = {
 
     // settings menu
     'Language...':
-        '语言…',
+        '语言...',
     'Zoom blocks...':
-        '放大积木…',
+        '放大积木...',
+    'Fade blocks...':
+        '积木边框隐身...',
     'Stage size...':
-        '舞台大小…',
+        '舞台大小...',
     'Stage size':
         '舞台大小',
     'Stage width':
@@ -1290,169 +1308,201 @@ SnapTranslator.dict.zh_CN = {
     'Blurred shadows':
         '半透明阴影',
     'uncheck to use solid drop\nshadows and highlights':
-        '关：使用不透明的阴影和加亮',
+        '使用不透明的阴影和加亮',
     'check to use blurred drop\nshadows and highlights':
-        '关：使用透明的阴影和加亮',
+        '使用透明的阴影和加亮',
     'Zebra coloring':
         '积木颜色相间',
     'check to enable alternating\ncolors for nested blocks':
-        '开：使用深浅相间的颜色\n显示嵌套的同类积木',
+        '使用深浅相间的颜色\n显示嵌套的同类积木',
     'uncheck to disable alternating\ncolors for nested block':
-        '关：使用同样的颜色\n显示嵌套的同类积木',
+        '使用同样的颜色\n显示嵌套的同类积木',
     'Dynamic input labels':
         '动态输入标记',
     'uncheck to disable dynamic\nlabels for variadic inputs':
-        '关：可变输入项不使用动态标记',
+        '可变输入项不使用动态标记',
     'check to enable dynamic\nlabels for variadic inputs':
-        '开：可变输入项使用动态标记',
+        '可变输入项使用动态标记',
     'Prefer empty slot drops':
         '只放空白项',
     'settings menu prefer empty slots hint':
-        '开：“报告积木”优先\n放在没有积木的输入项上',
+        '“报告积木”优先\n放在没有积木的输入项上',
     'uncheck to allow dropped\nreporters to kick out others':
-        '关：“报告积木”可以\n踢走输入项上已有的积木',
+        '“报告积木”可以\n替换输入项上已有的积木',
     'Long form input dialog':
         '输入类型说明',
     'check to always show slot\ntypes in the input dialog':
-        '开：在输入项对话框里显示类型说明',
+        '在输入项对话框里显示类型说明',
     'uncheck to use the input\ndialog in short form':
-        '关：显示简洁的输入项对话框',
+        '显示简洁的输入项对话框',
     'Plain prototype labels':
         '简洁的设计图',
     'uncheck to always show (+) symbols\nin block prototype labels':
-        '关：在积木设计图上显示(+)号',
+        '在积木设计图上显示(+)号',
     'check to hide (+) symbols\nin block prototype labels':
-        '开：不在积木设计图上显示(+)号',
+        '不在积木设计图上显示(+)号',
     'Virtual keyboard':
         '虚拟键盘',
     'uncheck to disable\nvirtual keyboard support\nfor mobile devices':
-        '关：不使用移动设备的虚拟键盘',
+        '不使用移动设备的虚拟键盘',
     'check to enable\nvirtual keyboard support\nfor mobile devices':
-        '开：使用移动设备的虚拟键盘',
+        '使用移动设备的虚拟键盘',
+    'JavaScript extensions':
+        'JavaScript扩展',
+    'check to support\nnative JavaScript functions':
+        '勾选启用JS扩展函数',
+    'uncheck to disable support for\nnative JavaScript functions':
+        '取消勾选以禁用JS扩展函数',
+    'Extension blocks':
+        '第三方扩展块',
+    'check to show extension\nprimitives in the palette':
+        '显示扩展块',
+    'uncheck to hide extension\nprimitives in the palette':
+        '隐藏扩展块',
     'Input sliders':
         '使用游标',
     'uncheck to disable\ninput sliders for\nentry fields':
-        '关：不使用游标修改输入字段',
+        '不使用游标修改输入字段',
     'check to enable\ninput sliders for\nentry fields':
-        '开：使用游标修改输入字段',
+        '使用游标修改输入字段',
     'Execute on slider change':
         '游标改变时运行脚本',
     'uncheck to supress\nrunning scripts\nwhen moving the slider':
-        '关：滑动游标时暂停运行脚本',
+        '滑动游标时暂停运行脚本',
     'check to run\nthe edited script\nwhen moving the slider':
-        '开：滑动游标时运行改变的脚本',
+        '滑动游标时运行改变的脚本',
     'Clicking sound':
         '点击音效',
     'uncheck to turn\nblock clicking\nsound off':
-        '关：点击积木时不发出声音',
+        '点击积木时不发出声音',
     'check to turn\nblock clicking\nsound on':
-        '开：点击积木发出声音',
+        '点击积木发出声音',
     'Animations':
         '动画',
     'uncheck to disable\nIDE animations':
-        '关：不显示编辑器动画效果',
+        '不显示编辑器动画效果',
     'Turbo mode':
         '加速模式',
     'check to prioritize\nscript execution':
-        '开：加速脚本运行',
+        '加速脚本运行',
     'uncheck to run scripts\nat normal speed':
-        '关：正常速度运行脚本',
+        '正常速度运行脚本',
     'check to enable\nIDE animations':
-        '开：显示编辑器动画效果',
+        '显示编辑器动画效果',
     'Flat design':
         '扁平外观',
     'check for alternative\nGUI design':
-        '开：使用扁平风格的用户界面',
+        '使用扁平风格的用户界面',
     'uncheck for default\nGUI design':
-        '关：使用默认的用户界面',
+        '使用默认的用户界面',
     'Keyboard Editing':
         '键盘编辑',
     'uncheck to disable\nkeyboard editing support':
-        '关：不使用键盘编辑',
+        '不使用键盘编辑',
     'check to enable\nkeyboard editing support':
-        '开：使用键盘编辑',
+        '使用键盘编辑',
     'Table support':
         '使用表格功能',
     'uncheck to disable\nmulti-column list views':
-        '关：不使用多栏(如2维)列表',
+        '不使用多栏(如2维)列表',
     'check for multi-column\nlist view support':
-        '开：使用多栏(如2维)列表',
+        '使用多栏(如2维)列表',
     'Table lines':
         '表格线',
     'uncheck for less contrast\nmulti-column list views':
-        '关：浅色表格线',
+        '浅色表格线',
     'check for higher contrast\ntable views':
-        '开：深色表格线',
+        '深色表格线',
+    'Visible stepping':
+        '可视化单步运行',
     'Thread safe scripts':
         '线程安全的脚本',
     'uncheck to allow\nscript reentrance':
-        '关：允许脚本重入',
+        '允许脚本重入',
     'check to disallow\nscript reentrance':
-        '开：不允许脚本重入',
+        '不允许脚本重入',
     'Prefer smooth animations':
         '动画尽可能平滑',
     'uncheck for greater speed\nat variable frame rates':
-        '关：改变帧率保证播放速度\n(牺牲平滑程度)',
+        '改变帧率保证播放速度\n(牺牲平滑程度)',
     'check for smooth, predictable\nanimations across computers':
-        '开：平滑地显示动画\n(牺牲播放速度)',
+        '平滑地显示动画\n(牺牲播放速度)',
     'Flat line ends':
         '平头线条',
     'check for flat ends of lines':
-        '开：线条的端点是平的',
+        '线条的端点是平的',
     'uncheck for round ends of lines':
-        '关：线条的端点是圆的',
+        '线条的端点是圆的',
     'Codification support':
-        '可转换成代码',
+        '转换成代码',
     'uncheck to disable\nblock to text mapping features':
-        '不选：关闭积木转文字的功能',
+        '关闭积木转文字的功能',
     'check for block\nto text mapping features':
-        '开：打开积木转文字的功能',
+        '打开积木转文字的功能',
     'Inheritance support':
-        '母子角色(继承)',
+        '支持继承',
     'uncheck to disable\nsprite inheritance features':
-        '关：角色不可以继承',
+        '角色不可以继承',
     'check for sprite\ninheritance features':
-        '开：角色可以继承',
+        '角色可以继承',
     'Sprite Nesting':
         '角色组合',
     'check to enable\nsprite composition':
-        '开：允许角色组合',
+        '允许角色组合',
     'uncheck to disable\nsprite composition':
-        '关：不允许角色组合',
+        '不允许角色组合',
     'First-Class Sprites':
         '高等角色',
     'uncheck to disable support\nfor first-class sprites':
-        '关：不使用高等角色',
+        '不使用高等角色',
     'check to enable support\n for first-class sprite':
-        '开：使用高等角色',
+        '使用高等角色',
     'Dragging threshold...':
-        '拖放最小距离…',
+        '拖放最小距离...',
     'specify the distance the hand has to move\nbefore it picks up an object':
         '要抓起东西\n鼠标需要移动的最小距离',
     'Cache Inputs':
         '缓存输入数据',
     'uncheck to stop caching\ninputs (for debugging the evaluator)':
-        '关：不缓存输入数据\n（以便调试求值过程）',
+        '不缓存输入数据\n（以便调试求值过程）',
     'check to cache inputs\nboosts recursion':
-        '开：缓存输入数据\n递归速度更快',
+        '缓存输入数据\n递归速度更快',
     'Project URLs':
         '项目网址',
     'check to enable\nproject data in URLs':
-        '开：网址携带项目数据',
+        '网址携带项目数据',
     'uncheck to disable\nproject data in URLs':
-        '关：网址不携带项目数据',
+        '网址不携带项目数据',
     'Rasterize SVGs':
         'SVG点阵化',
     'uncheck for smooth\nscaling of vector costumes':
-        '关：矢量造型平滑缩放',
+        '矢量造型平滑缩放',
     'check to rasterize\nSVGs on import':
-        '开：导入SVG时把它点阵化',
+        '导入SVG时把它点阵化',
     'Persist linked sublist IDs':
         '保存子列表ID',
     'uncheck to disable\nsaving linked sublist identities':
-        '关：不保存子列表的ID',
+        '不保存子列表的ID',
     'check to enable\nsaving linked sublist identities':
-        '开：保存子列表的ID',
+        '保存子列表的ID',
+    'Disable click-to-run':
+        '禁止点击积木直接运行',
+    'uncheck to enable\ndirectly running blocks\nby clicking on them':
+        '取消勾选后可以点击积木直接运行',
+    'check to disable\ndirectly running blocks\nby clicking on them':
+        '勾选后禁止点击积木直接运行',
+    'Single palette':
+        '单一积木面板',
+    'check to show all blocks in a single palette':
+        '勾选之后所有的积木会在同一个积木面板(类别)里显示',
+    'uncheck to show only the selected category\'s blocks':
+        '取消勾选后积木会分别显示在其归属的积木面板(类别)中',
+    'HSL pen color model':
+        '画笔HSL颜色模式',
+    'check to switch pen colors\nand graphic effects to HSL':
+        '勾选后更改画笔颜色为HSL模式',
+    'uncheck to switch pen colors\nand graphic effects to HSV':
+        '取消勾选后更改画笔颜色为HSV模式',
     // inputs
     'with inputs':
         '输入项',
@@ -1463,7 +1513,7 @@ SnapTranslator.dict.zh_CN = {
     'input list:':
         '输入列表：',
     'options...':
-        '选项…',
+        '选项...',
     'read-only':
         '只读',
     'Input Slot Options':
@@ -1473,6 +1523,18 @@ SnapTranslator.dict.zh_CN = {
     // context menus:
     'help':
         '帮助',
+    'Hyper blocks support':
+        '支持超级运算积木',
+    'uncheck to disable\nusing operators on lists and tables':
+         '取消勾选以禁用作用于列表和表格的超级运算符',
+    'check to enable\nusing operators on lists and tables':
+         '勾选以启用作用于列表和表格的超级运算符',
+    'Log pen vectors':
+        '记录画笔矢量',
+    'uncheck to turn off\nlogging pen vectors':
+        '取消勾选以停止记录画笔矢量',
+    'check to turn on\nlogging pen vectors':
+        '勾选以开始记录画笔矢量',
 
     // palette:
     'hide primitives':
@@ -1480,15 +1542,15 @@ SnapTranslator.dict.zh_CN = {
     'show primitives':
         '显示原始积木',
     'header mapping...':
-        '对应的定义代码…',
+        '对应的定义代码...',
     'code mapping...':
-        '对应的调用代码…',
+        '对应的调用代码...',
     'code list mapping...':
-        '列表对应的代码…',
+        '列表对应的代码...',
     'code item mapping...':
-        '列表项对应的代码…',
+        '列表项对应的代码...',
     'code delimiter mapping...':
-        '列表项分隔符对应的代码…',
+        '列表项分隔符对应的代码...',
 
     // codification dialog:
     'Header mapping':
@@ -1536,20 +1598,20 @@ SnapTranslator.dict.zh_CN = {
     'header':
         '定义代码',
     'code string mapping...':
-        '字符串对应的代码…',
+        '字符串对应的代码...',
     // sprites:
     'parent:':
         '母角色：',
     'parent...':
-        '母角色…',
+        '母角色...',
     'current parent':
-        '母角色',
+        '目前的母角色',
 
     // blocks:
     'help...':
-        '帮助…',
+        '帮助...',
     'relabel...':
-        '更换…',
+        '更换...',
     'duplicate':
         '复制',
     'make a copy\nand pick it up':
@@ -1559,11 +1621,11 @@ SnapTranslator.dict.zh_CN = {
     'delete':
         '删除',
     'script pic...':
-        '显示脚本图片…',
+        '显示脚本图片...',
     'open a new window\nwith a picture of this script':
         '打开一个新窗口，\n显示这个脚本的图片',
     'script pic with result...':
-        '带结果的脚本图片…',
+        '带结果的脚本图片...',
     'open a new window\nwith a picture of both\nthis script and its result':
         '打开一个新窗口，\n显示这个脚本和运行结果的图片',
     'ringify':
@@ -1573,19 +1635,19 @@ SnapTranslator.dict.zh_CN = {
     'transient':
         '不记录',
     'uncheck to save contents\nin the project':
-        '关：把变量内容保存在项目里',
+        '把变量内容保存在项目里',
     'check to prevent contents\nfrom being saved':
-        '开：不保存变量内容',
+        '不保存变量内容',
     'find blocks...':
-        '找积木…',
+        '找积木...',
 
     // custom blocks:
     'delete block definition...':
-        '删除积木定义…',
+        '删除积木定义...',
     'duplicate block definition...':
-        '复制积木定义…',
+        '复制积木定义...',
     'edit...':
-        '编辑…',
+        '编辑...',
 
     // sprites:
     'edit':
@@ -1595,9 +1657,9 @@ SnapTranslator.dict.zh_CN = {
     'detach from':
         '脱离',
     'detach all parts':
-        '拆除所有组件',
+        '所有组件脱离',
     'export...':
-        '导出…',
+        '导出...',
     'paint a new sprite':
         '画一个新角色',
 
@@ -1605,11 +1667,11 @@ SnapTranslator.dict.zh_CN = {
     'show all':
         '显示所有',
     'pic...':
-        '展示图片…',
+        '展示图片...',
     'open a new window\nwith a picture of the stage':
         '打开一个新窗口，显示舞台的图片',
     'turn pen trails into new costume...':
-        '把笔迹变成新造型…',
+        '把笔迹变成新造型...',
     'turn all pen trails and stamps\ninto a new costume for the\ncurrently selected sprite':
         '把所有笔迹和图章变成当前选中角色的一个新造型',
 
@@ -1625,11 +1687,11 @@ SnapTranslator.dict.zh_CN = {
     'undo the last\nblock drop\nin this pane':
         '收回刚刚放下的积木',
     'scripts pic...':
-        '脚本图片…',
+        '脚本图片...',
     'open a new window\nwith a picture of all scripts':
         '打开一个新窗口，展示所有脚本的图片',
     'make a block...':
-        '制作新积木…',
+        '制作新积木...',
 
     // costumes
     'rename':
@@ -1641,7 +1703,7 @@ SnapTranslator.dict.zh_CN = {
     'Paint a new costume':
         '画一个新造型',
     'edit rotation point only...':
-        '修改旋转中心点…',
+        '修改旋转中心点...',
 
     // sounds
     'Play sound':
@@ -1657,13 +1719,13 @@ SnapTranslator.dict.zh_CN = {
 
     // lists and tables
     'list view...':
-        '展示为列表…',
+        '展示为列表...',
     'table view...':
-        '展示为表格…',
+        '展示为表格...',
     'open in dialog...':
-        '在对话框中查看…',
+        '在对话框中查看...',
     'open in another dialog...':
-        '在另一个对话框中查看…',
+        '在另一个对话框中查看...',
     'reset columns':
         '重置列',
     'items':
@@ -1710,7 +1772,7 @@ SnapTranslator.dict.zh_CN = {
     'giant (8x)':
         '巨大 (8x)',
     'monstrous (10x)':
-        '无敌 (10x)',
+        '最大 (10x)',
 
     // Project Manager
     'Untitled':
@@ -1718,7 +1780,7 @@ SnapTranslator.dict.zh_CN = {
     'Open Project':
         '打开项目',
     '(empty)':
-        '(空的)',
+        '(空)',
     'Saved!':
         '已保存！',
     'Delete Project':
@@ -1726,7 +1788,7 @@ SnapTranslator.dict.zh_CN = {
     'Are you sure you want to delete':
         '你确定要删除',
     'rename...':
-        '改名为…',
+        '改名为...',
     'Open':
         '打开',
     'Cloud':
@@ -1740,7 +1802,7 @@ SnapTranslator.dict.zh_CN = {
     'You are not logged in':
         '你还没有登录',
     'Updating\nproject list...':
-        '正在更新项目列表…',
+        '正在更新项目列表...',
     'last changed':
         '最后修改',
     'Share':
@@ -1756,21 +1818,21 @@ SnapTranslator.dict.zh_CN = {
     'Are you sure you want to unpublish':
         '确定不让其他人看到项目',
     'sharing\nproject...':
-        '正在分享项目…',
+        '正在分享项目...',
     'shared.':
         '项目已分享给其他人。',
     'unsharing\nproject...':
-        '正在取消项目分享…',
+        '正在取消项目分享...',
     'unshared.':
         '其他人已看不到项目。',
     'Fetching project\nfrom the cloud...':
-        '从云端下载下项目…',
+        '从云端下载下项目...',
     'Opening project...':
-        '正在打开项目…',
+        '正在打开项目...',
     'Save Project':
-        '保存项目…',
+        '保存项目...',
     'Saving project\nto the cloud...':
-        '把项目保存到云端…',
+        '把项目保存到云端...',
     'saved.':
         '项目已保存。',
 
@@ -1792,7 +1854,7 @@ SnapTranslator.dict.zh_CN = {
 
     // save project
     'Save Project As...':
-        '项目另存为…',
+        '项目另存为...',
 
     // export blocks
     'Export blocks':
@@ -1800,7 +1862,7 @@ SnapTranslator.dict.zh_CN = {
     'Import blocks':
         '导入积木',
     'this project doesn\'t have any\ncustom global blocks yet':
-        '这个项目没有包含全局性的自制',
+        '这个项目没有包含全局性的自制积木',
     'select':
         '选择',
     'none':
@@ -1820,7 +1882,7 @@ SnapTranslator.dict.zh_CN = {
     'Reporter':
         '报告',
     'Predicate':
-        '判断',
+        '谓语',
 
     // block editor
     'Block Editor':
@@ -1834,13 +1896,13 @@ SnapTranslator.dict.zh_CN = {
     'block deletion dialog text':
         '你确实要删除所有这种自制积木和它的定义吗？',
     'block variables...':
-        '积木变量…',
+        '积木变量...',
     'block variables':
         '积木变量',
     'Block variable name':
         '积木变量名字',
     'remove block variables...':
-        '删除积木变量…',
+        '删除积木变量...',
     '(temporary)':
         '(临时)',
 
@@ -1890,15 +1952,15 @@ SnapTranslator.dict.zh_CN = {
     'About Snap':
         '关于 Snap',
     'Back...':
-        '返回…',
+        '返回...',
     'License...':
-        '许可…',
+        '许可...',
     'Modules...':
-        '模块…',
+        '模块...',
     'Credits...':
-        '光荣榜…',
+        '光荣榜...',
     'Translators...':
-        '翻译者…',
+        '翻译者...',
     'License':
         '许可协议',
     'current module versions:':
@@ -1916,11 +1978,11 @@ SnapTranslator.dict.zh_CN = {
     'slider':
         '游标',
     'slider min...':
-        '游标最小值…',
+        '游标最小值...',
     'slider max...':
-        '游标最大值…',
+        '游标最大值...',
     'import...':
-        '导入…',
+        '导入...',
     'Slider minimum value':
         '游标的最小值',
     'Slider maximum value':
@@ -1930,11 +1992,11 @@ SnapTranslator.dict.zh_CN = {
     'length: ':
         '长度：',
 
-    // coments
+    // comments
     'add comment here...':
-        '在这里添加说明…',
+        '在这里添加说明...',
     'comment pic...':
-        '展示图片…',
+        '展示图片...',
     'open a new window\nwith a picture of this comment':
         '打开新窗口，展示这条说明的图片',
 
@@ -2083,7 +2145,7 @@ SnapTranslator.dict.zh_CN = {
 
     // messages
     'new...':
-        '新建…',
+        '新建...',
 
     // math functions
     'abs':
@@ -2094,20 +2156,10 @@ SnapTranslator.dict.zh_CN = {
         '向下取整',
     'sqrt':
         '平方根',
-    'sin':
-        'sin',
-    'cos':
-        'cos',
-    'tan':
-        'tan',
-    'asin':
-        'asin',
-    'acos':
-        'acos',
-    'atan':
-        'atan',
-    'ln':
-        'ln',
+    'neg':
+        '取反',
+    'sign':
+        '符号',
     'e^':
         'e^',
 
@@ -2117,7 +2169,7 @@ SnapTranslator.dict.zh_CN = {
     'letter':
         '字母',
     'whitespace':
-        '空白',
+        '空符',
     'line':
         '行',
     'tab':
@@ -2164,6 +2216,10 @@ SnapTranslator.dict.zh_CN = {
         '母角色',
     'children':
         '子角色',
+    'temporary?':
+        '属性为临时?',
+    'draggable?':
+        '是否可拖动?',
     'clones':
         '克隆',
     'other clones':
@@ -2181,7 +2237,7 @@ SnapTranslator.dict.zh_CN = {
     'center x':
         '中心点x坐标',
     'center y':
-        '中心店y坐标',
+        '中心点y坐标',
     'pen is down?':
         '画笔已落下？',
     'name':
@@ -2192,7 +2248,7 @@ SnapTranslator.dict.zh_CN = {
         '宽度',
     'height':
         '高度',
-                
+
     // Paint.js
     'Paint Editor':
         '画板',
@@ -2203,7 +2259,7 @@ SnapTranslator.dict.zh_CN = {
     'Stroked Rectangle\n(shift: square)':
         '矩形框\n(shift: 正方形)',
     'Stroked Ellipse\n(shift: circle)':
-        '椭圆圈\n(shift: 圆圈)',
+        '椭圆\n(shift: 圆)',
     'Eraser tool':
         '橡皮',
     'Set the rotation center':
@@ -2213,7 +2269,7 @@ SnapTranslator.dict.zh_CN = {
     'Filled Rectangle\n(shift: square)':
         '实心矩形\n(shift: 正方形)',
     'Filled Ellipse\n(shift: circle)':
-        '实心椭圆形\n(shift: 圆形)',
+        '实心椭圆\n(shift: 圆)',
     'Fill a region':
         '涂满一个区域',
     'Pipette tool\n(pick a color anywhere)':
@@ -2239,10 +2295,10 @@ SnapTranslator.dict.zh_CN = {
     'expecting':
         '此处要求填写',
     'input(s), but getting':
-        '个输入项，但实际得到输入项个数是',    		
+        '个输入项，但实际得到输入项个数是',
     'Vector':
         '矢量',
     'Bitmap':
-        '位图'        
+        '位图'
 
 };

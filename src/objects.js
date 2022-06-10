@@ -8749,11 +8749,6 @@ StageMorph.prototype.fireChangeOfSceneEvent = function (message) {
             });
         }
     });
-    var ide = this.parentThatIsA(IDE_Morph);
-    if (ide) {
-        ide.controlBar.pauseButton.refresh();
-        ide.broadcast('pressStart');
-    }
     return procs;
 };
 
@@ -8775,6 +8770,7 @@ StageMorph.prototype.fireGreenFlagEvent = function () {
     });
     if (ide) {
         ide.controlBar.pauseButton.refresh();
+        ide.broadcast('pressStart');
     }
     return procs;
 };

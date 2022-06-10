@@ -68,32 +68,34 @@
                   }
                 };
                 ide.resetBlocks = () => {
-                  const xmlFileName = getURLParameters('xml');
-                  fetch(`${xmlFileName}`)
-                    .then(response => response.text())
-                    .then(text => {
-                      ide.openProjectString(text);
-                    });
+                  loadXMLFile();
                 };
                 wiseAPI = new WISEAPI();
                 wiseAPI.handleComponentStateMessage = message => {
                   if (message.componentState == null) {
-                    const xmlFileName = getURLParameters('xml');
-                    fetch(`${xmlFileName}`)
-                      .then(response => response.text())
-                      .then(text => {
-                        ide.openProjectString(text);
-                        ide.getMessages();
-                      });
+                    loadXMLFile();
                   } else {
                     const snapData = message.componentState.studentData.xml;
                     ide.openProjectString(snapData);
                   }
                 };
+                if (getURLParameters('standalone') === 'true') {
+                  loadXMLFile();
+                }
                 loop();
                 // TODO: hook into SNAP application initialized event before calling this
                 wiseAPI.sendApplicationInitializedMessage();
             };
+            function loadXMLFile() {
+              const xmlFileName = getURLParameters('xml');
+              if (xmlFileName != null) {
+                fetch(`${xmlFileName}`)
+                  .then(response => response.text())
+                  .then(text => {
+                    ide.openProjectString(text);
+                  });
+              }
+            }
             function loop() {
               requestAnimationFrame(loop);
               world.doOneCycle();

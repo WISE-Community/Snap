@@ -6,7 +6,7 @@
 
     written by Jens Mönig
 
-    Copyright (C) 2022 by Jens Mönig
+    Copyright (C) 2025 by Jens Mönig
 
     This file is part of Snap!.
 
@@ -30,11 +30,12 @@
 /*global modules, List, StageMorph, Costume, SpeechSynthesisUtterance, Sound,
 IDE_Morph, CamSnapshotDialogMorph, SoundRecorderDialogMorph, isSnapObject, nop,
 Color, Process, contains, localize, SnapTranslator, isString, detect, Point,
-SVG_Costume, newCanvas, WatcherMorph, BlockMorph, HatBlockMorph*/
+SVG_Costume, newCanvas, WatcherMorph, BlockMorph, HatBlockMorph, invoke,
+BigUint64Array, DeviceOrientationEvent, console*/
 
 /*jshint esversion: 11, bitwise: false*/
 
-modules.extensions = '2022-November-28';
+modules.extensions = '2025-September-15';
 
 // Global stuff
 
@@ -48,8 +49,12 @@ var SnapExtensions = {
     urls: [ // allow-list of trusted servers
         'libraries/',
         'https://snap.berkeley.edu/',
+        'https://bjc.berkeley.edu/',
+        'https://cs10.org/',
         'https://ecraft2learn.github.io/ai/', // Uni-Oxford, Ken Kahn
-        'https://microworld.edc.org/' // EDC, E. Paul Goldenberg
+        'https://microworld.edc.org/', // EDC, E. Paul Goldenberg
+        'https://birdbraintechnologies.com/', // BirdBrain technologies, Tom Lauwers
+        'https://www.birdbraintechnologies.com/' // compatibility
     ]
 };
 
@@ -230,6 +235,134 @@ var SnapExtensions = {
 
 // Primitives
 
+// meta utils (snap_):
+
+SnapExtensions.primitives.set(
+    'snap_yield',
+    function (proc) {
+        if (!proc.isAtomic) {
+            proc.readyToYield = true;
+        }
+    }
+);
+
+SnapExtensions.primitives.set(
+    'snap_xml_encode(script)',
+    function (script, proc) {
+        proc.assertType(script, ['command', 'reporter', 'predicate', 'hat']);
+        return script.expression.toXMLString(this);
+    }
+);
+
+SnapExtensions.primitives.set(
+    'snap_xml_decode(txt)',
+    function (xml, proc) {
+        proc.assertType(xml, 'text');
+        return this.parentThatIsA(IDE_Morph).deserializeScriptString(xml).reify();
+    }
+);
+
+SnapExtensions.primitives.set(
+    'snap_bootstrap(block)',
+    function (script, proc) {
+        proc.assertType(script, ['command', 'reporter', 'predicate']);
+        var block = script.expression;
+        if (block.isCustomBlock &&
+            block.definition.isGlobal &&
+            block.definition.selector &&
+            !block.definition.isBootstrapped()
+            /* // require "blocks all the way" to be enabled, commented out
+            &&
+            SpriteMorph.prototype.blocks[
+                block.definition.selector
+            ].definition !== undefined
+            */
+        ) {
+            block.definition.bootstrap(proc.blockReceiver());
+        }
+    }
+);
+
+SnapExtensions.primitives.set(
+    'snap_un-bootstrap(block)',
+    function (script, proc) {
+        proc.assertType(script, ['command', 'reporter', 'predicate']);
+        var block = script.expression;
+        if (block.isCustomBlock &&
+            block.definition.isGlobal &&
+            block.definition.isBootstrapped()
+        ) {
+            block.definition.unBootstrap(proc.blockReceiver());
+        }
+    }
+);
+
+SnapExtensions.primitives.set(
+    'snap_bootstrapped(block)?',
+    function (script, proc) {
+        proc.assertType(script, ['command', 'reporter', 'predicate']);
+        var block = script.expression;
+        return block.isCustomBlock &&
+            block.definition.isGlobal &&
+            block.definition.isBootstrapped();
+    }
+);
+
+SnapExtensions.primitives.set(
+    'snap_block_selectors',
+    function () {
+        return new List([
+            ['label'],
+            ['definition'],
+            ['comment'],
+            ['category'],
+            ['type'],
+            ['scope'],
+            ['selector'],
+            ['slots'],
+            ['defaults'],
+            ['menus'],
+            ['editables'],
+            ['replaceables'],
+            ['separators'],
+            ['collapses'],
+            ['expands'],
+            ['initial slots'],
+            ['min slots'],
+            ['max slots'],
+            ['translations']
+        ]);
+    }
+);
+
+SnapExtensions.primitives.set(
+    'snap_threadsafe?',
+    function () {
+        return this.parentThatIsA(StageMorph).isThreadSafe;
+    }
+);
+
+SnapExtensions.primitives.set(
+    'snap_threadsafe(on?)',
+    function (bool) {
+        this.parentThatIsA(StageMorph).isThreadSafe = (bool === true);
+    }
+);
+
+SnapExtensions.primitives.set(
+    'snap_quicksteps?',
+    function () {
+        return StageMorph.prototype.enableQuicksteps;
+    }
+);
+
+SnapExtensions.primitives.set(
+    'snap_quicksteps(on?)',
+    function (bool) {
+        StageMorph.prototype.enableQuicksteps = (bool === true);
+    }
+);
+
 // errors & exceptions (err_):
 
 SnapExtensions.primitives.set(
@@ -311,10 +444,39 @@ SnapExtensions.primitives.set(
 );
 
 SnapExtensions.primitives.set(
+    'txt_width(txt, fontsize)',
+    function (text, size) {
+        // answer the width of the given text and size in the writing font
+        // also works for hacks that abuse the size paramter
+        // for fancy typography, as in the "writing and formatting" library
+        if (typeof text !== 'string' && typeof text !== 'number') {
+            throw new Error(
+                localize('can only write text or numbers, not a') + ' ' +
+                typeof text
+            );
+        }
+
+        var stage = this.parentThatIsA(StageMorph),
+            context = stage.penTrails().getContext('2d'),
+            len;
+
+        context.save();
+        context.font = size + 'px monospace';
+        context.textAlign = 'left';
+        context.textBaseline = 'alphabetic';
+        len = context.measureText(text).width;
+        context.restore();
+        return len;
+    }
+);
+
+SnapExtensions.primitives.set(
     'txt_transform(name, txt)',
     /*
         supported transformation names:
         -------------------------------
+        select
+        unselect
         encode URI
         decode URI
         encode URI component
@@ -326,6 +488,18 @@ SnapExtensions.primitives.set(
     */
     function (name, txt) {
         return Process.prototype.reportTextFunction(name, txt);
+    }
+);
+
+SnapExtensions.primitives.set(
+    'txt_export(txt, name)',
+    function (txt, name, proc) {
+        var ide = this.parentThatIsA(IDE_Morph);
+        proc.assertType(txt, ['text', 'number']);
+        name = name || localize('data');
+        proc.assertType(name, ['text', 'number']);
+        name = name.toString();
+        ide.saveFileAs(txt.toString(), 'text/txt', name);
     }
 );
 
@@ -427,6 +601,34 @@ SnapExtensions.primitives.set(
     function (data, proc) {
         proc.assertType(data, 'list');
         return data.crossproduct();
+    }
+);
+
+SnapExtensions.primitives.set(
+    'dta_zip(list)',
+    function (data, proc) {
+        var zip, i, len,
+            join = (a, b) => [a, b],
+            append = (a, b) => {a.push(b); return a; },
+            merge = atom => atom instanceof Array ? new List(atom) : atom;
+        proc.assertType(data, 'list');
+        len = data.length();
+        if (len < 2) {
+            return data.at(1);
+        }
+        zip = proc.hyperDyadic(join, data.at(1), data.at(2));
+        for (i = 3; i <= len; i += 1) {
+            zip = proc.hyperDyadic(append, zip, data.at(i));
+        }
+        return proc.hyperMonadic(merge, zip);
+    }
+);
+
+SnapExtensions.primitives.set(
+    'dta_changeBy(data, delta)',
+    function (data, delta, proc) {
+        proc.assertType(data, 'list');
+        proc.hyperChangeBy(data, delta);
     }
 );
 
@@ -533,7 +735,7 @@ SnapExtensions.primitives.set(
     }
 );
 
-// text-to-speech (tts_):
+// text-to-speech, voice-to-text (tts_):
 
 SnapExtensions.primitives.set(
     'tts_speak(txt, lang, pitch, rate)',
@@ -549,7 +751,143 @@ SnapExtensions.primitives.set(
     }
 );
 
+SnapExtensions.primitives.set(
+    'tts_activate(msg)',
+    function (label, proc) {
+        // create a DOM button element covering the stage displaying the
+        // given label text, if any, blocking the current script's
+        // execution until the user has clicked the button, which will
+        // enable speech synthesis on stupid iOS / iPadOS devices,
+        // where Apple forgot to activate speech synthesis when the user
+        // interacts with a canvas element. Sigh.
+        var button = document.getElementById('morphic_speechActivator'),
+            area = this.parentThatIsA(StageMorph).extent(),
+            center = this.worldPoint(new Point(0, 0)),
+            acc = proc.context.accumulator;
+        if (button) {
+            acc = proc.context.accumulator = { blocking: true };
+            proc.pushContext('doYield');
+            proc.pushContext();
+        } else if (!acc?.blocking) {
+            acc = proc.context.accumulator = { blocking: true };
+            button = document.createElement("button");
+            button.setAttribute('id', 'morphic_speechActivator');
+            button.textContent = label;
+            button.style.position = 'absolute';
+            button.style.width = Math.max(20, area.x) + 'px';
+            button.style.height = Math.max(10, area.y) + 'px';
+
+            button.onclick = () => {
+                window.speechSynthesis.speak(new SpeechSynthesisUtterance());
+                document.body.removeChild(button);
+                acc.blocking = false;
+            };
+
+            document.body.appendChild(button);
+            button.style.left = center.x - (button.offsetWidth / 2) + 'px';
+            button.style.top = center.y - (button.offsetHeight / 2) + 'px';
+            button.focus();
+            proc.pushContext('doYield');
+            proc.pushContext();
+        }
+    }
+);
+
+SnapExtensions.primitives.set(
+    'tts_recognize',
+    function (proc) {
+        var sprec, done,
+            acc = proc.context.accumulator;
+        if (!acc) {
+            sprec = window.SpeechRecognition ||
+                window.webkitSpeechRecognition ||
+                window.mozSpeechRecognition ||
+                window.msSpeechRecognition;
+            if (!sprec) {
+                throw new Error('Speech Recognition is unavailable');
+            }
+            acc = proc.context.accumulator = {
+                voice: new sprec(),
+                text: null
+            };
+            acc.voice.onresult = (event) => {
+                acc.text = event.results[0][0].transcript;
+            };
+            done = () => acc.text = '';
+            acc.voice.onnomatch = done;
+            acc.voice.orreror = done;
+            acc.voice.start();
+
+        } else if (acc.text !== null) {
+            return acc.text;
+        }
+        proc.pushContext('doYield');
+        proc.pushContext();
+    }
+);
+
+SnapExtensions.primitives.set(
+    'tts_stop',
+    function () {
+        this.parentThatIsA(StageMorph).threads.processes.forEach(proc => {
+            if (proc?.context?.accumulator?.voice) {
+                proc.context.accumulator.text = '';
+            }
+        });
+    }
+);
+
 // XHR:
+
+SnapExtensions.primitives.set(
+    'xhr_binary(url, webIDL_type)',
+    function (url, idl, proc) {
+        var response, buffer;
+        url = decodeURI(url);
+        proc.checkURLAllowed(url);
+        if (!proc.httpRequest) {
+            proc.httpRequest = new XMLHttpRequest();
+            proc.httpRequest.open("GET", url, true);
+            proc.httpRequest.responseType = "arraybuffer";
+            proc.httpRequest.send(null);
+        } else if (proc.httpRequest.readyState === 4) {
+            buffer = proc.httpRequest.response;
+            switch (idl) {
+                case 'byte':
+                    response = new List(new Int8Array(buffer));
+                    break;
+                case 'short':
+                    response = new List(new Int16Array(buffer));
+                    break;
+                case 'unsigned short':
+                    response = new List(new Uint16Array(buffer));
+                    break;
+                case 'long':
+                    response = new List(new Int32Array(buffer));
+                    break;
+                case 'unsigned long':
+                    response = new List(new Uint32Array(buffer));
+                    break;
+                case 'unrestricted float':
+                    response = new List(new Float32Array(buffer));
+                    break;
+                case 'unrestricted double':
+                    response = new List(new Float64Array(buffer));
+                    break;
+                case 'bigint':
+                    response = new List(new BigUint64Array(buffer));
+                    break;
+                case 'octet':
+                default:
+                    response = new List(new Uint8Array(buffer));
+            }
+            proc.httpRequest = null;
+            return response;
+        }
+        proc.pushContext('doYield');
+        proc.pushContext();
+    }
+);
 
 SnapExtensions.primitives.set(
     'xhr_request(mth, url, dta, hdrs)',
@@ -617,6 +955,77 @@ SnapExtensions.primitives.set(
     }
 );
 
+// Device Orientation (ori_ "tilt")
+
+SnapExtensions.primitives.set(
+    'ori_tilt(xyz)',
+    function (axis) {
+        var ide = this.parentThatIsA(IDE_Morph),
+            isPortrait = window.matchMedia("(orientation: portrait)").matches,
+            myself = this,
+            x, y, z;
+
+        function updateTilt(event) {
+            var z = event.alpha || 0;
+            ide.tilt.put(event.gamma || 0, 1);
+            ide.tilt.put(-(event.beta || 0), 2);
+            ide.tilt.put(z >= 180 ? 360 - z : -z, 3);
+        }
+
+        function userTriggerTilt() {
+            DeviceOrientationEvent.requestPermission().then(response => {
+                if (response === 'granted') {
+                    // Permission granted
+                    window.addEventListener(
+                        'deviceorientation',
+                        updateTilt
+                    );
+                } else {
+                    // Permission denied
+                    myself.inform('Warning:\nDevice orientation failed.');
+                }
+            }).catch(console.error);
+        }
+
+        function activate() {
+            if (typeof(DeviceOrientationEvent) !== 'undefined' &&
+                typeof(DeviceOrientationEvent.requestPermission) === 'function'
+            ) {
+                ide.confirm(
+                    'Activate device orientation',
+                    'Tilt Sensor',
+                    userTriggerTilt
+                );
+            } else {
+                // other devices
+                window.addEventListener('deviceorientation', updateTilt);
+            }
+        }
+
+        if (!ide.tilt) {
+            ide.tilt = new List([0, 0, 0]);
+            activate();
+        }
+
+        x = isPortrait ? ide.tilt.at(1) : -ide.tilt.at(2);
+        y = ide.tilt.at(isPortrait ? 2 : 1);
+        z = ide.tilt.at(3);
+        if (!isPortrait) {
+            z = (z > 90 ? z - 180 : z + 90);
+        }
+        switch (axis) {
+            case 'x':
+                return x;
+            case 'y':
+                return y;
+            case 'z':
+                return z;
+            default:
+                return isPortrait ? ide.tilt : new List([x, y, z]);
+        }
+    }
+);
+
 // MediaComp (mda_)
 
 SnapExtensions.primitives.set(
@@ -663,6 +1072,15 @@ SnapExtensions.primitives.set(
         soundRecorder.key = 'microphone';
         soundRecorder.popUp(this.world());
         return () => result;
+    }
+);
+
+SnapExtensions.primitives.set(
+    'mda_set_mic_resolution(idx)',
+    function (idx, proc) {
+        proc.assertType(+idx, 'number');
+        var microphone = this.parentThatIsA(StageMorph).microphone;
+        microphone.setResolution(+idx);
     }
 );
 
@@ -735,6 +1153,13 @@ SnapExtensions.primitives.set(
             ide.hasChangedMedia = true;
             ide.recordUnsavedChanges();
         }
+    }
+);
+
+SnapExtensions.primitives.set(
+    'obj_version(obj)',
+    function (obj) {
+        return +(obj instanceof List ? obj.lastChanged : obj?.version) || 0;
     }
 );
 
@@ -947,7 +1372,7 @@ SnapExtensions.primitives.set(
     'ide_hide(block)',
     function (context, proc) {
         var ide = this.parentThatIsA(IDE_Morph);
-        proc.assertType(context, ['command', 'reporter', 'predicate']);
+        proc.assertType(context, ['command', 'reporter', 'predicate', 'hat']);
         this.changeBlockVisibility(context.expression, true);
         ide.flushBlocksCache();
         ide.refreshPalette();
@@ -959,7 +1384,7 @@ SnapExtensions.primitives.set(
     'ide_show(block)',
     function (context, proc) {
         var ide = this.parentThatIsA(IDE_Morph);
-        proc.assertType(context, ['command', 'reporter', 'predicate']);
+        proc.assertType(context, ['command', 'reporter', 'predicate', 'hat']);
         this.changeBlockVisibility(context.expression, false);
         ide.flushBlocksCache();
         ide.refreshPalette();
@@ -1025,7 +1450,14 @@ SnapExtensions.primitives.set(
         var ide = this.parentThatIsA(IDE_Morph),
             disabled = ['receiveGo', 'receiveCondition', 'receiveMessage'],
             flag = ide.isAppMode,
-            restoreMode = () => ide.toggleAppMode(flag),
+            restoreMode = () => {
+                ide.toggleAppMode(flag);
+                ide.stage.fireUserEditEvent(
+                    ide.currentSprite.name,
+                        ['project', 'language', lang],
+                        ide.version
+                    );
+                },
             callback = restoreMode;
         proc.assertType(lang, 'text');
         ide.loadNewProject = false;
@@ -1048,6 +1480,42 @@ SnapExtensions.primitives.set(
                 new List([SnapTranslator.languageName(lang), lang])
             )
         );
+    }
+);
+
+SnapExtensions.primitives.set(
+    'ide_translation_dict',
+    function () {
+        var dict = SnapTranslator.dict[SnapTranslator.language];
+        return new List(
+            Object.keys(dict).slice().sort().map(key =>
+                new List([key, dict[key]]))
+        );
+    }
+);
+
+SnapExtensions.primitives.set(
+    'ide_set_translation_dict(data)',
+    function (data, proc) {
+        var ide = this.parentThatIsA(IDE_Morph),
+            dict = {};
+        proc.assertType(data, 'list');
+        data.map(eachRow => dict[eachRow.at(1)] = eachRow.at(2));
+        SnapTranslator.dict[SnapTranslator.language] = dict;
+        ide.reflectLanguage(SnapTranslator.language);
+    }
+);
+
+// Synchronization
+
+SnapExtensions.primitives.set(
+    'syn_scripts([xml])',
+    function (xml, proc) {
+        if (xml instanceof Process) {
+            return this.scriptsOnlyXML();
+        }
+        proc.assertType(xml, 'text');
+        this.synchScriptsFrom(xml);
     }
 );
 
@@ -1121,7 +1589,30 @@ SnapExtensions.primitives.set(
 SnapExtensions.primitives.set(
     'srl_open(baud, buffer)',
     function (baud, buf, proc) {
-        var acc = proc.context.accumulator;
+        var acc = proc.context.accumulator,
+            stage = this.parentThatIsA(StageMorph),
+            world = stage.world(),
+            snapProcessBlockDef =
+                stage.globalBlocks.find(
+                    def => def.spec == '__mb_process_data__'
+                );
+
+        function readCallback (port) {
+            var block = snapProcessBlockDef.blockInstance();
+            if (block && port?.connected && port?.writable) {
+                block.parent = stage;
+                try {
+                    invoke(
+                        block,
+                        null,  // args
+                        stage  // receiver
+                    );
+                    world.schedule(() => readCallback(port));
+                } catch (err) {
+                    throw(err);
+                }
+            }
+        }
 
         async function forceClose(port){
             try {
@@ -1155,8 +1646,11 @@ SnapExtensions.primitives.set(
                 }
             }) (baud || 115200);
         } else if (acc.result !== false) {
-            if (acc.result instanceof  Error) {
+            if (acc.result instanceof Error) {
                 throw acc.result;
+            }
+            if (snapProcessBlockDef) {
+                readCallback(acc.result);
             }
             return acc.result;
         }
